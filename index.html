@@ -123,11 +123,29 @@
   <h1>ຍັງບໍ່ທັນຕັ້ງຄ່າ Firebase</h1><p class="sub">ໃສ່ FIREBASE_CONFIG ໃນໄຟລ໌ index.html</p>
 </div></div>
 
+<div id="gate-intake" class="gate on"><div class="box">
+  <div class="logo-g"><img src="logo.png" alt="U-SABAI"></div>
+  <h1>ບັນທຶກລູກຄ້າໃໝ່</h1>
+  <p class="sub">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</p>
+  <div id="lnPublicFeedback" aria-live="polite"></div>
+  <form id="lnPublicIntake">
+    <label class="f"><span>ຊື່ລູກຄ້າ</span><input id="lnNewName" class="input" required maxlength="100" autocomplete="name"></label>
+    <label class="f"><span>ເບີໂທ</span><input id="lnNewPhone" class="input" required maxlength="24" type="tel" autocomplete="tel" inputmode="tel"></label>
+    <label class="f"><span>ໂຄງການ ຫຼື ລະຫັດແປງ (ຖ້າມີ)</span><input id="lnNewPlot" class="input" maxlength="80"></label>
+    <label class="f"><span>ໝາຍເຫດ (ຖ້າມີ)</span><textarea id="lnNewNote" class="input" maxlength="300" rows="3"></textarea></label>
+    <p class="note">ກະລຸນາກອກສະເພາະຂໍ້ມູນທີ່ໄດ້ຮັບອະນຸຍາດ. ຢ່າໃສ່ລະຫັດຜ່ານ ຫຼື ຂໍ້ມູນບັນຊີທະນາຄານ.</p>
+    <button id="lnPublicSave" class="btn" type="submit">ບັນທຶກ</button>
+  </form>
+  <div style="height:8px"></div>
+  <button class="btn ghost" id="lnOpenOwner" type="button">ເຂົ້າສູ່ລະບົບຜູ້ດູແລ</button>
+</div></div>
+
 <div id="gate" class="gate"><div class="box">
   <div class="logo-g"><img src="logo.png" alt="U-SABAI"></div>
   <h1>ສະຖິຕິລູກຄ້າ</h1>
   <p class="sub">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</p>
   <div class="err" id="autherr"></div>
+  <button class="btn ghost" id="lnBackIntake" type="button">ກັບໄປແບບຟອມລູກຄ້າ</button>
   <form id="loginForm" autocomplete="on">
     <label class="f"><span>ອີເມວ</span>
       <input class="input" id="email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="name@email.com"></label>
@@ -356,15 +374,11 @@
         </div>
       </div>
 
-      <div class="card">
-        <p class="eyebrow">ສ້າງບັນຊີພະນັກງານ</p>
-        <div class="err" id="adminerr"></div>
-        <label class="f"><span>ຊື່ພະນັກງານ</span><input class="input" id="ad-name" placeholder="ຊື່ທີ່ຈະສະແດງໃນລາຍການ"></label>
-        <label class="f"><span>ອີເມວ</span><input class="input" id="ad-email" type="email" inputmode="email" placeholder="staff@email.com"></label>
-        <label class="f"><span>ລະຫັດຜ່ານເລີ່ມຕົ້ນ (6 ຕົວຂຶ້ນໄປ)</span><input class="input" id="ad-pass" type="text" placeholder="ຕັ້ງໃຫ້ເຂົາ ແລ້ວບອກເຂົາ"></label>
-        <button class="btn" id="btnMakeStaff">+ ສ້າງບັນຊີ</button>
+      <div class="card span3">
+        <p class="eyebrow">ຂໍ້ມູນໃໝ່ຈາກແບບຟອມ</p>
+        <p class="hint top">ກວດຂໍ້ມູນໃໝ່ກ່ອນນຳເຂົ້າລາຍຊື່ລູກຄ້າ</p>
+        <div id="lnIntakeQueue" aria-live="polite"></div>
       </div>
-      <div class="card span2"><p class="eyebrow">ຈັດການພະນັກງານ</p><div id="stafflist"></div></div>
     </section>
   </main>
 </div>
@@ -581,6 +595,6 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="app.js?v=22"></script>
+<script type="module" src="app.js?v=23"></script>
 </body>
 </html>

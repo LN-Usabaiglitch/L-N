@@ -1,21 +1,21 @@
 /* ══════════════════════════════════════════════════
    ຄ່າຕັ້ງທັງໝົດຢູ່ໄຟລ໌ config.js — ແກ້ຢູ່ນັ້ນ
    ══════════════════════════════════════════════════ */
-import { MANAGERS, FIREBASE_CONFIG } from "./config.js";
+import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { parsePlotCount,withPlotCount,validPlotCount,updateLastPlotCount,totalsForPlots } from "./plot-events.js?v=1";
 
 /* ═══════ 3) ລາຍຊື່ໂຄງການ — ຈັດການໄດ້ໃນແຖບ “ຜູ້ດູແລ” ═══════ */
 let PROJECTS = [];
 /* ═══════════════════════════════════════════════ */
 
-import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-         signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail,
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously,
+         signOut, setPersistence, browserLocalPersistence, inMemoryPersistence, sendPasswordResetEmail,
          updatePassword, reauthenticateWithCredential, EmailAuthProvider }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection,
+import { initializeFirestore, memoryLocalCache, collection,
          addDoc, setDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp,
-         arrayUnion, arrayRemove }
+         arrayUnion, arrayRemove, limit, where, writeBatch, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = s => document.querySelector(s);
@@ -27,7 +27,7 @@ if (FIREBASE_CONFIG.apiKey.startsWith("PASTE")){ $("#setup").classList.add("on")
 
 const app  = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
-const db   = initializeFirestore(app,{ localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+const db   = initializeFirestore(app,{ localCache: memoryLocalCache() });
 const COL   = collection(db,"customers");
 const STAFF = collection(db,"staff");
 const CFG   = doc(db,"config","app");
@@ -350,7 +350,7 @@ if(window.ResizeObserver){
 }
 setTimeout(syncHeaderHeight,300);
 
-const GATES=["#gate","#gate-reset","#setup"];
+const GATES=["#gate-intake","#gate","#gate-reset","#setup"];
 const showGate=id=>{GATES.forEach(g=>$(g).classList.remove("on"));$("#app").classList.add("hide");
   document.querySelectorAll(".err").forEach(x=>x.classList.remove("on"));if(id)$(id).classList.add("on");scrollTo(0,0);};
 const showApp=()=>{GATES.forEach(g=>$(g).classList.remove("on"));$("#app").classList.remove("hide");scrollTo(0,0);};
@@ -370,6 +370,7 @@ $("#email").value=LS.get("usb_email")||"";
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const b=$("#btnLogin");b.disabled=true;
   const em=$("#email").value.trim();
+  if(!isOwner(em)){showErr("#autherr",{message:"ບັນຊີນີ້ບໍ່ມີສິດຈັດການ. ກັບໄປໜ້າບັນທຶກລູກຄ້າໄດ້."}); b.disabled=false; return;}
   try{await signInWithEmailAndPassword(auth,em,$("#pass").value);LS.set("usb_email",em);}
   catch(err){showErr("#autherr",err);}
   b.disabled=false;
@@ -1428,66 +1429,6 @@ $("#btnSaveBanner").onclick=async()=>{
   try{await setDoc(CFG,{banner:$("#ad-banner").value.trim(),by:auth.currentUser.email,at:serverTimestamp()},{merge:true});
     toast("ບັນທຶກໝາຍເຫດແລ້ວ ✓");}catch(e){toast("ບັນທຶກບໍ່ໄດ້: "+e.code);}
 };
-$("#btnMakeStaff").onclick=async()=>{
-  const email=$("#ad-email").value.trim().toLowerCase(),pass=$("#ad-pass").value,nm=$("#ad-name").value.trim();
-  if(!email||!pass){showErr("#adminerr",{message:"ກະລຸນາໃສ່ອີເມວ ແລະ ລະຫັດຜ່ານ"});return;}
-  if(pass.length<6){showErr("#adminerr",{code:"auth/weak-password"});return;}
-  const b=$("#btnMakeStaff");b.disabled=true;let sec=null;
-  try{
-    sec=initializeApp(FIREBASE_CONFIG,"creator-"+Date.now());
-    await createUserWithEmailAndPassword(getAuth(sec),email,pass);
-    await setDoc(doc(db,"staff",staffDocId(email)),{email,name:nm,active:true,createdAt:serverTimestamp(),by:auth.currentUser.email},{merge:true});
-    $("#ad-email").value="";$("#ad-pass").value="";$("#ad-name").value="";
-    $("#adminerr").classList.remove("on");toast("ສ້າງບັນຊີໃຫ້ "+email+" ແລ້ວ ✓");
-  }catch(e){showErr("#adminerr",e);}
-  if(sec){try{await deleteApp(sec);}catch(_){}}
-  b.disabled=false;
-};
-function renderStaff(){
-  $("#stafflist").innerHTML=staff.length?staff.map(s=>{
-    const own=isOwner(s.email);
-    const mg=own||(s.role==="manager");
-    const off=s.active===false;
-    return `<div class="item" style="flex-wrap:wrap;${off?"opacity:.55":""}">
-      ${tagHTML(s.email)}
-      <span class="meta"><span class="nm">${esc(s.name||"(ບໍ່ໄດ້ໃສ່ຊື່)")}</span>
-        <span class="ph">${esc(s.email||"")}${s.title?" · "+esc(s.title):""}</span>
-        <span class="sub">${own?"ເຈົ້າຂອງລະບົບ":(mg?"ຜູ້ດູແລ":(off?"ຖືກປິດການໃຊ້ງານ":"ພະນັກງານ"))}</span></span>
-      ${own?"":`<span style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:6px">
-        <button class="btn ${mg?"ghost":"sm-navy"} sm" data-role="${esc(s.email)}" data-mg="${mg?1:0}">${mg?"↓ ຍົກເລີກຜູ້ດູແລ":"↑ ຕັ້ງເປັນຜູ້ດູແລ"}</button>
-        <button class="btn ghost sm" data-prof="${esc(s.email)}">ແກ້ໂປຣໄຟລ໌</button>
-        <button class="btn ghost sm" data-pw="${esc(s.email)}">ສົ່ງລິງຄ໌ປ່ຽນລະຫັດ</button>
-        <button class="btn ${off?"ghost":"danger"} sm" data-tog="${esc(s.email)}" data-off="${off?1:0}">${off?"ເປີດໃຊ້ງານ":"ປິດການໃຊ້ງານ"}</button>
-        <button class="btn danger sm" data-rm="${esc(s.email)}">ລຶບອອກຈາກລາຍຊື່</button>
-      </span>`}</div>`;
-  }).join(""):`<div class="empty">ຍັງບໍ່ມີພະນັກງານໃນລະບົບ</div>`;
-}
-$("#stafflist").addEventListener("click",async e=>{
-  const pw=e.target.closest("[data-pw]"),tg=e.target.closest("[data-tog]"),rm=e.target.closest("[data-rm]"),rl=e.target.closest("[data-role]"),pf=e.target.closest("[data-prof]");
-  if(pf){ openProfile(pf.dataset.prof); return; }
-  if(rl){
-    const wasMg=rl.dataset.mg==="1";
-    if(!confirm(wasMg?"ຍົກເລີກສິດຜູ້ດູແລຂອງ "+rl.dataset.role+"?":"ຕັ້ງ "+rl.dataset.role+" ເປັນຜູ້ດູແລ?\nລາວຈະເຫັນແຖບ ສະຫຼຸບ ແລະ ຜູ້ດູແລ ຄືກັນກັບເຈົ້າ"))return;
-    try{await setDoc(doc(db,"staff",staffDocId(rl.dataset.role)),{email:rl.dataset.role,role:wasMg?"staff":"manager"},{merge:true});
-      toast(wasMg?"ຍົກເລີກສິດແລ້ວ":"ຕັ້ງເປັນຜູ້ດູແລແລ້ວ ✓");}
-    catch(err){toast("ບໍ່ສຳເລັດ: "+err.code);}
-    return;
-  }
-  if(rm){
-    if(!confirm("ລຶບ "+rm.dataset.rm+" ອອກຈາກລາຍຊື່?\n\nສຳຄັນ: ຕ້ອງໄປລຶບບັນຊີໃນ Firebase Console ກ່ອນ ບໍ່ດັ່ງນັ້ນລາວຍັງເຂົ້າລະບົບໄດ້"))return;
-    try{await deleteDoc(doc(db,"staff",staffDocId(rm.dataset.rm)));toast("ລຶບອອກຈາກລາຍຊື່ແລ້ວ");}
-    catch(err){toast("ບໍ່ສຳເລັດ: "+err.code);}
-    return;
-  }
-  if(pw){try{await sendPasswordResetEmail(auth,pw.dataset.pw);toast("ສົ່ງລິງຄ໌ໄປ "+pw.dataset.pw+" ແລ້ວ");}
-    catch(err){toast("ສົ່ງບໍ່ໄດ້: "+err.code);}return;}
-  if(tg){const off=tg.dataset.off==="1";
-    if(!confirm(off?"ເປີດໃຫ້ບັນຊີນີ້ເຂົ້າລະບົບໄດ້ອີກ?":"ປິດບໍ່ໃຫ້ບັນຊີນີ້ເຂົ້າລະບົບ?"))return;
-    try{await setDoc(doc(db,"staff",staffDocId(tg.dataset.tog)),{email:tg.dataset.tog,active:off},{merge:true});
-      toast(off?"ເປີດໃຊ້ງານແລ້ວ":"ປິດການໃຊ້ງານແລ້ວ");}catch(err){toast("ບໍ່ສຳເລັດ: "+err.code);}}
-});
-
-
 /* ---------- ໂປຣໄຟລ໌ ---------- */
 let profEmail=null, profPhoto="";
 function paintProfPic(){
@@ -1536,6 +1477,84 @@ $("#btnProfSave").onclick=async()=>{
   b.disabled=false;
 };
 
+// The public form uses a separate anonymous session and never attaches any data listener.
+$("#lnOpenOwner").onclick=()=>showGate("#gate");
+$("#lnBackIntake").onclick=()=>showGate("#gate-intake");
+let publicFirebase, unsubscribeIntake=null;
+function intakeFirebase(){
+  if(!publicFirebase){
+    const intakeApp=initializeApp(FIREBASE_CONFIG,"ln-public-intake");
+    const a=getAuth(intakeApp);
+    const d=initializeFirestore(intakeApp,{localCache:memoryLocalCache()});
+    publicFirebase={a,d,ready:setPersistence(a,inMemoryPersistence)};
+  }
+  return publicFirebase;
+}
+$("#lnPublicIntake").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const btn=$("#lnPublicSave"),out=$("#lnPublicFeedback");
+  const name=$("#lnNewName").value.trim(),phone=$("#lnNewPhone").value.replace(/[^0-9]/g,"");
+  const plot=$("#lnNewPlot").value.trim(),note=$("#lnNewNote").value.trim();
+  if(!name||phone.length<7||phone.length>15){
+    out.textContent="ກະລຸນາກວດຊື່ ແລະ ເບີໂທ (7–15 ຕົວເລກ).";return;
+  }
+  if(btn.disabled)return;
+  btn.disabled=true;out.textContent="ກຳລັງບັນທຶກ...";
+  try{
+    const {a,d,ready}=intakeFirebase();await ready;
+    const u=a.currentUser||(await signInAnonymously(a)).user;
+    if(!u.isAnonymous)throw Error("unexpected auth state");
+    const dest=doc(collection(d,"ln_intake"));
+    const b=writeBatch(d);
+    b.set(dest,{name,phone,plot,note,uid:u.uid,createdAt:serverTimestamp(),status:"pending"});
+    b.set(doc(d,"ln_intake_rate",u.uid),{lastId:dest.id,at:serverTimestamp()});
+    await b.commit();
+    e.target.reset();
+    out.textContent="ບັນທຶກແລ້ວ ✓ ຜູ້ດູແລຈະກວດຂໍ້ມູນ.";
+  }catch(e2){
+    out.textContent=e2.code==="permission-denied"
+      ?"ຍັງບັນທຶກບໍ່ໄດ້. ລໍຖ້າ 10 ວິນາທີແລ້ວລອງໃໝ່."
+      :"ຍັງບັນທຶກບໍ່ໄດ້. ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່.";
+  }finally{btn.disabled=false;}
+});
+function openOwnerIntake(){
+  const list=$("#lnIntakeQueue");
+  unsubscribeIntake=onSnapshot(query(collection(db,"ln_intake"),where("status","==","pending"),limit(100)), snap=>{
+    list.replaceChildren();
+    if(snap.empty){list.textContent="ຍັງບໍ່ມີລາຍການໃໝ່.";return;}
+    const docs=snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
+    for(const row of docs){
+      const v=row.data(), card=document.createElement("div");
+      card.className="f";
+      const details=document.createElement("p");
+      details.textContent=[v.name,fmtPhone(v.phone),v.plot,v.note].filter(Boolean).join(" · ");
+      const add=document.createElement("button");add.className="btn sm";add.type="button";add.textContent="ນຳເຂົ້າລາຍຊື່ລູກຄ້າ";
+      add.onclick=async()=>{
+        if(!auth.currentUser||!isOwner(auth.currentUser.email))return;
+        add.disabled=true;
+        try{
+          await runTransaction(db,async tx=>{
+            const entry=await tx.get(row.ref);
+            if(!entry.exists()||entry.data().status!=="pending")return;
+            const contact=entry.data(), target=doc(COL,"intake_"+row.id);
+            const duplicate=await tx.get(target);
+            if(!duplicate.exists()){
+              const day=today(),by=auth.currentUser.email;
+              tx.set(target,{name:contact.name,phone:contact.phone,autoNum:null,
+                nophone:false,status:"open",date:day,lastDate:day,projects:[],project:NOPROJ,source:"",
+                note:[contact.plot,contact.note].filter(Boolean).join(" · "),by,
+                deleted:false,createdAt:serverTimestamp(),history:[{d:day,st:"open",by,t:Date.now(),pj:[]}]});
+            }
+            tx.update(row.ref,{status:"imported",reviewedAt:serverTimestamp()});
+          });
+          toast("ນຳຂໍ້ມູນເຂົ້າແລ້ວ ✓");
+        }catch(e){toast("ຍັງນຳເຂົ້າບໍ່ໄດ້");add.disabled=false;}
+      };
+      card.append(details,add);list.append(card);
+    }
+  },()=>{list.textContent="ໂຫຼດຂໍ້ມູນໃໝ່ບໍ່ໄດ້.";});
+}
+
 function applyRole(){
   const u=auth.currentUser; if(!u) return;
   const was=manager;
@@ -1554,16 +1573,11 @@ function applyRole(){
 }
 
 onAuthStateChanged(auth,user=>{
-  if(user){
+  if(user && isOwner(user.email)){
     showApp();
     $("#who").textContent=user.email;
     $("#pass").value="";
     applyRole();
-    /* ຖ້າຍັງບໍ່ມີແຖວຂອງຕົນເອງ ໃຫ້ສ້າງໄວ້ ເພື່ອຕັ້ງໂປຣໄຟລ໌ໄດ້ */
-    setTimeout(()=>{
-      const em=(user.email||"").toLowerCase();
-      setDoc(doc(db,"staff",staffDocId(em)),{email:em,active:true},{merge:true}).catch(()=>{});
-    },1500);
     if(!manager){
       document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
       $("#v-add").classList.add("on");
@@ -1578,8 +1592,9 @@ onAuthStateChanged(auth,user=>{
     });
     if(!unsubStaff)unsubStaff=onSnapshot(STAFF,snap=>{
       staff=snap.docs.map(d=>({id:d.id,...d.data()}));
-      applyRole();renderStaff();renderList();renderSummary();renderDaily();renderToday();
+      applyRole();renderList();renderSummary();renderDaily();renderToday();
     },()=>{});
+    if(!unsubscribeIntake)openOwnerIntake();
     if(!unsubCfg)unsubCfg=onSnapshot(CFG,d=>{
       const c=d.data()||{};
       const t=c.banner||"";
@@ -1597,12 +1612,14 @@ onAuthStateChanged(auth,user=>{
       afterListChange();
     },()=>{});
   }else{
+    if(unsubscribeIntake){unsubscribeIntake();unsubscribeIntake=null;}
+    $("#lnIntakeQueue").replaceChildren();
     if(unsub){unsub();unsub=null;}if(unsubStaff){unsubStaff();unsubStaff=null;}if(unsubCfg){unsubCfg();unsubCfg=null;}
     items=[];staff=[];manager=false;customerDataReady=false;
     $("#banner").classList.add("hide");
     closeEx();clearExport();$("#exText").value="";
     if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value="";
-    showGate("#gate");
+    showGate("#gate-intake");
   }
 });

@@ -15,7 +15,8 @@
    ══════════════════════════════════════════════════════════════ */
 
 export const MANAGERS = [
-  "bounmy@gmail.com"
+  "bounmy@gmail.com",
+  "usbln565@gmail.com"
 ];
 
 
