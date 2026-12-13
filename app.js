@@ -350,10 +350,18 @@ if(window.ResizeObserver){
 }
 setTimeout(syncHeaderHeight,300);
 
-const GATES=["#gate-intake","#gate","#gate-reset","#setup"];
+const GATES=["#gate","#gate-reset","#setup"];
 const showGate=id=>{GATES.forEach(g=>$(g).classList.remove("on"));$("#app").classList.add("hide");
   document.querySelectorAll(".err").forEach(x=>x.classList.remove("on"));if(id)$(id).classList.add("on");scrollTo(0,0);};
-const showApp=()=>{GATES.forEach(g=>$(g).classList.remove("on"));$("#app").classList.remove("hide");scrollTo(0,0);};
+const showApp=()=>{GATES.forEach(g=>$(g).classList.remove("on"));$("#app").dataset.lnMode="owner";$("#app").classList.remove("hide");scrollTo(0,0);};
+function showPublicIntake(){
+  GATES.forEach(g=>$(g).classList.remove("on"));
+  const root=$("#app");root.dataset.lnMode="public";root.classList.remove("hide");
+  root.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-add"));
+  $("#nav").querySelectorAll("button").forEach(b=>{if(b.dataset.v==="add")b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  document.querySelectorAll(".sheet.on").forEach(sheet=>sheet.classList.remove("on"));
+  scrollTo(0,0);
+}
 
 const AUTH_ERR={
   "auth/invalid-email":"ຮູບແບບອີເມວບໍ່ຖືກຕ້ອງ","auth/missing-password":"ກະລຸນາໃສ່ລະຫັດຜ່ານ",
@@ -403,7 +411,7 @@ $("#btnPwSave").onclick=async()=>{
 };
 
 $("#nav").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
+  const b=e.target.closest("button");if(!b || ($("#app").dataset.lnMode==="public" && b.dataset.v!=="add"))return;
   $("#nav").querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
   b.setAttribute("aria-current","page");
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
@@ -1479,7 +1487,7 @@ $("#btnProfSave").onclick=async()=>{
 
 // The public form uses a separate anonymous session and never attaches any data listener.
 $("#lnOpenOwner").onclick=()=>showGate("#gate");
-$("#lnBackIntake").onclick=()=>showGate("#gate-intake");
+$("#lnBackIntake").onclick=showPublicIntake;
 let publicFirebase, unsubscribeIntake=null;
 function intakeFirebase(){
   if(!publicFirebase){
@@ -1620,6 +1628,6 @@ onAuthStateChanged(auth,user=>{
     closeEx();clearExport();$("#exText").value="";
     if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value="";
-    showGate("#gate-intake");
+    showPublicIntake();
   }
 });

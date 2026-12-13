@@ -108,6 +108,14 @@
   #usabai-install .si-button:focus-visible { outline: 3px solid #ebaa48; outline-offset: 3px; }
   #usabai-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
 </style>
+<style>
+#app[data-ln-mode="public"] .ln-owner-only,
+#app[data-ln-mode="owner"] .ln-public-only { display:none!important; }
+#app[data-ln-mode="public"] #v-add.view.on { display:block; }
+#app[data-ln-mode="public"] #lnPublicIntake { width:100%; max-width:780px; margin:0 auto; }
+#app[data-ln-mode="public"] #lnOpenOwner { white-space:normal; min-height:44px; line-height:1.25; }
+#lnPublicFeedback:empty { display:none; }
+</style>
 </head>
 <body>
 
@@ -121,23 +129,6 @@
 
 <div id="setup" class="gate"><div class="box">
   <h1>ຍັງບໍ່ທັນຕັ້ງຄ່າ Firebase</h1><p class="sub">ໃສ່ FIREBASE_CONFIG ໃນໄຟລ໌ index.html</p>
-</div></div>
-
-<div id="gate-intake" class="gate on"><div class="box">
-  <div class="logo-g"><img src="logo.png" alt="U-SABAI"></div>
-  <h1>ບັນທຶກລູກຄ້າໃໝ່</h1>
-  <p class="sub">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</p>
-  <div id="lnPublicFeedback" aria-live="polite"></div>
-  <form id="lnPublicIntake">
-    <label class="f"><span>ຊື່ລູກຄ້າ</span><input id="lnNewName" class="input" required maxlength="100" autocomplete="name"></label>
-    <label class="f"><span>ເບີໂທ</span><input id="lnNewPhone" class="input" required maxlength="24" type="tel" autocomplete="tel" inputmode="tel"></label>
-    <label class="f"><span>ໂຄງການ ຫຼື ລະຫັດແປງ (ຖ້າມີ)</span><input id="lnNewPlot" class="input" maxlength="80"></label>
-    <label class="f"><span>ໝາຍເຫດ (ຖ້າມີ)</span><textarea id="lnNewNote" class="input" maxlength="300" rows="3"></textarea></label>
-    <p class="note">ກະລຸນາກອກສະເພາະຂໍ້ມູນທີ່ໄດ້ຮັບອະນຸຍາດ. ຢ່າໃສ່ລະຫັດຜ່ານ ຫຼື ຂໍ້ມູນບັນຊີທະນາຄານ.</p>
-    <button id="lnPublicSave" class="btn" type="submit">ບັນທຶກ</button>
-  </form>
-  <div style="height:8px"></div>
-  <button class="btn ghost" id="lnOpenOwner" type="button">ເຂົ້າສູ່ລະບົບຜູ້ດູແລ</button>
 </div></div>
 
 <div id="gate" class="gate"><div class="box">
@@ -167,7 +158,7 @@
   <div class="note">ຖ້າບໍ່ເຫັນອີເມວ ໃຫ້ກວດກ່ອງ <b>Spam</b> — ຜູ້ສົ່ງ <code>noreply@usb1-a6129.firebaseapp.com</code> ພົບແລ້ວກົດ “Not spam” ເທື່ອດຽວ ຫຼື ຕິດຕໍ່ຜູ້ຈັດການ</div>
 </div></div>
 
-<div id="app" class="hide">
+<div id="app" data-ln-mode="public">
   <header class="topbar">
     <img class="wlogo" src="logo-white.png" alt="U-SABAI">
     <div class="brand">
@@ -179,22 +170,23 @@
       <span class="pill navy">ບັນທຶກ ສະຖິຕິລູກຄ້າ</span>
       <span class="pill white">ໂຄງການດິນຈັດສັນ</span>
     </div>
-    <div class="userbox">
+    <div class="userbox ln-owner-only">
       <span class="role" id="roleTag">ພະນັກງານ</span>
       <span class="em" id="who"></span>
       <button class="linkbtn" id="btnProfile">ໂປຣໄຟລ໌</button> ·
       <button class="linkbtn" id="btnChangePw">ປ່ຽນລະຫັດ</button> ·
       <button class="linkbtn" id="btnOut">ອອກ</button>
     </div>
-    <div class="banner hide" id="banner"></div>
+    <div class="userbox ln-public-only"><button class="linkbtn" id="lnOpenOwner" type="button">ເຂົ້າສູ່ລະບົບຜູ້ດູແລ</button></div>
+    <div class="banner hide ln-owner-only" id="banner"></div>
   </header>
 
   <aside class="sidebar">
     <nav class="sidenav" id="nav">
       <button data-v="add" aria-current="page">ບັນທຶກ</button>
-      <button data-v="list">ລາຍຊື່</button>
-      <button data-v="sum" id="navSum">ສະຫຼຸບ</button>
-      <button data-v="admin" id="navAdmin">ຜູ້ດູແລ</button>
+      <button class="ln-owner-only" data-v="list">ລາຍຊື່</button>
+      <button class="ln-owner-only" data-v="sum" id="navSum">ສະຫຼຸບ</button>
+      <button class="ln-owner-only" data-v="admin" id="navAdmin">ຜູ້ດູແລ</button>
     </nav>
     <div class="sidefoot">
       <img src="office.jpg" alt="ສຳນັກງານ">
@@ -210,7 +202,7 @@
 
   <main>
     <section class="view on" id="v-add">
-      <div class="card">
+      <div class="card ln-owner-only">
         <p class="eyebrow">ບັນທຶກລູກຄ້າໃໝ່</p>
         <label class="f"><span>ເບີໂທລະສັບ</span>
           <input class="input num" id="a-phone" type="tel" inputmode="tel" placeholder="020 xxxx xxxx">
@@ -247,7 +239,7 @@
         <button class="btn orange" id="btnAdd">+ ເພີ່ມລູກຄ້າ</button>
       </div>
 
-      <aside class="card" id="sidecard">
+      <aside class="card ln-owner-only" id="sidecard">
         <p class="eyebrow">ລາຍການທີ່ບັນທຶກ</p>
         <div class="tstats">
           <div><b class="num" id="t-today">0</b><span>ມື້ນີ້</span></div>
@@ -257,6 +249,15 @@
         <p class="eyebrow" style="margin-top:18px">ບັນທຶກລ່າສຸດມື້ນີ້</p>
         <div id="todaylist"></div>
       </aside>
+      <form class="card ln-public-only" id="lnPublicIntake">
+        <p class="eyebrow">ບັນທຶກລູກຄ້າໃໝ່</p>
+        <label class="f"><span>ເບີໂທລະສັບ</span><input id="lnNewPhone" class="input num" required maxlength="24" type="tel" autocomplete="tel" inputmode="tel" placeholder="020 xxxx xxxx"></label>
+        <label class="f"><span>ຊື່ລູກຄ້າ</span><input id="lnNewName" class="input" required maxlength="100" autocomplete="name"></label>
+        <label class="f"><span>ໂຄງການ</span><input id="lnNewPlot" class="input" maxlength="80" placeholder="ພິມຊື່ໂຄງການ (ຖ້າມີ)"></label>
+        <label class="f"><span>ໝາຍເຫດ</span><textarea id="lnNewNote" class="input" maxlength="300" rows="3" placeholder="ຂໍ້ມູນເພີ່ມເຕີມ (ຖ້າມີ)"></textarea></label>
+        <p id="lnPublicFeedback" class="hint" aria-live="polite" aria-atomic="true"></p>
+        <button id="lnPublicSave" class="btn orange" type="submit">+ ເພີ່ມລູກຄ້າ</button>
+      </form>
     </section>
 
     <section class="view" id="v-list">
@@ -595,6 +596,6 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>
