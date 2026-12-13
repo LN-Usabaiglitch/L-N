@@ -14,69 +14,91 @@
 <meta property="og:title" content="ສະຖິຕິລູກຄ້າ — ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌">
 <meta property="og:description" content="ບັນທຶກ ຕິດຕາມ ແລະ ສະຫຼຸບຍອດລູກຄ້າ ໂຄງການດິນຈັດສັນ">
 <meta property="og:url" content="https://ln-usabaiglitch.github.io/L-N/">
-<meta property="og:image" content="https://ln-usabaiglitch.github.io/L-N/og.jpg?v=3">
-<meta property="og:image:secure_url" content="https://ln-usabaiglitch.github.io/L-N/og.jpg?v=3">
+<meta property="og:image" content="https://ln-usabaiglitch.github.io/L-N/og.jpg">
+<meta property="og:image:secure_url" content="https://ln-usabaiglitch.github.io/L-N/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ສະຖິຕິລູກຄ້າ U-SABAI">
+<meta property="og:image:alt" content="U-SABAI LAND AND HOUSE — Customer reporting">
+<meta name="twitter:image" content="https://ln-usabaiglitch.github.io/L-N/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ສະຖິຕິລູກຄ້າ — ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌">
 <meta name="twitter:description" content="ບັນທຶກ ຕິດຕາມ ແລະ ສະຫຼຸບຍອດລູກຄ້າ ໂຄງການດິນຈັດສັນ">
-<meta name="twitter:image" content="https://ln-usabaiglitch.github.io/L-N/og.jpg?v=3">
 
 <!-- ══ ໄອຄອນ ══ -->
-<link rel="icon" href="favicon.png" sizes="any">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png?v=logo4" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=logo4">
+<link rel="manifest" href="manifest.json?v=realestate1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="U-SABAI">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Phetsarath:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="preload" as="image" href="logo.png">
-<style id="usabai-intro-style">
-  .usabai-intro { display: none; }
+<link rel="stylesheet" href="ln-standard.css?v=1">
+<link rel="preload" as="image" href="logo.png?v=logo4">
+<style id="souksan-intro-style">
+  .souksan-intro[aria-hidden="true"] { display: none; }
   @media screen and (prefers-reduced-motion: no-preference) {
-    .usabai-intro {
-      display: grid; position: fixed; z-index: 900; inset: 0; overflow: hidden;
-      place-items: center; pointer-events: none; background: #f7fbff; isolation: isolate;
-      animation: usabai-intro-exit 3s ease both;
+    .souksan-intro[aria-hidden="true"] {
+      position: fixed;
+      z-index: 900;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      pointer-events: none;
+      color: #172949;
+      background: radial-gradient(ellipse at 50% 46%, #fff 0%, #fff 35%, #f4f7fc 100%);
+      animation: souksan-intro-exit 2s ease both;
     }
-    .usabai-intro__wave {
-      position: absolute; z-index: -1; inset: 42% auto auto -30%;
-      width: 160%; height: 92%; max-height: 560px; transform-origin: 50% 75%;
-      animation: usabai-intro-wave 1.85s cubic-bezier(.2,.68,.22,1) both;
+    .souksan-intro__lockup { display: grid; justify-items: center; gap: 14px; }
+    .souksan-intro__mark {
+      position: relative;
+      width: clamp(92px, 31vw, 144px);
+      aspect-ratio: 1290 / 1064;
     }
-    .usabai-intro__wave path:first-child { fill: #dcebf8; }
-    .usabai-intro__wave path:last-child { fill: #bcd9ef; }
-    .usabai-intro__logo {
-      width: clamp(130px, 37vw, 180px); height: auto;
-      animation: usabai-intro-logo 1s cubic-bezier(.25,.75,.3,1) 170ms both;
+    .souksan-intro__piece {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      animation: souksan-intro-join 820ms cubic-bezier(.2,.75,.23,1) 60ms both;
     }
-    @keyframes usabai-intro-wave {
-      from { opacity: .15; transform: translate(-29%,38%) rotate(-8deg); }
-      to { opacity: .9; transform: translate(2%,12%) rotate(0); }
+    .souksan-intro__piece--top {
+      --from-x: -55%; --from-y: -24%;
+      clip-path: inset(0 0 49.9% 0);
     }
-    @keyframes usabai-intro-logo {
-      from { opacity: 0; transform: translateX(-40px) translateY(7px); }
-      to { opacity: 1; transform: translate(0,0); }
+    .souksan-intro__piece--bottom {
+      --from-x: 55%; --from-y: 24%;
+      clip-path: inset(50% 0 0 0);
     }
-    @keyframes usabai-intro-exit {
-      0%, 82% { opacity: 1; visibility: visible; }
-      to { opacity: 0; visibility: hidden; }
+    .souksan-intro__wordmark {
+      font: 700 clamp(10px, 2.8vw, 13px)/1 system-ui, sans-serif;
+      letter-spacing: .28em;
+      margin-inline-start: .28em;
+      animation: souksan-intro-wordmark 450ms ease 550ms both;
     }
-  }
-  @media (max-width: 480px) {
-    .exrow { flex-wrap: wrap; }
-    .exrow .report-text-btn { flex: 1 0 100%; }
+    @keyframes souksan-intro-join {
+      from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); }
+      45% { opacity: 1; }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+    @keyframes souksan-intro-wordmark {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes souksan-intro-exit {
+      0%, 76% { opacity: 1; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; }
+    }
   }
 </style>
-<style id="usabai-install-style">
-  #usabai-install:not([open]) { display: none; }
-  #usabai-install {
+<style id="souksan-install-style">
+  #souksan-install:not([open]) { display: none; }
+  #souksan-install {
     box-sizing: border-box;
     width: min(420px, calc(100vw - 28px));
     max-height: calc(100dvh - 28px);
@@ -88,11 +110,11 @@
     box-shadow: 0 22px 70px #10234555;
     text-align: center;
   }
-  #usabai-install::backdrop { background: #10224399; }
-  #usabai-install .si-icon { width: 61px; height: 50px; object-fit: contain; margin-bottom: 8px; }
-  #usabai-install h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.45; }
-  #usabai-install p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; }
-  #usabai-install .si-button {
+  #souksan-install::backdrop { background: #10224399; }
+  #souksan-install .si-icon { width: 61px; height: 50px; object-fit: contain; margin-bottom: 8px; }
+  #souksan-install h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.45; }
+  #souksan-install p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; }
+  #souksan-install .si-button {
     display: block;
     width: 100%;
     min-height: 48px;
@@ -103,86 +125,51 @@
     font: inherit;
     font-weight: 700;
   }
-  #usabai-install .si-add { background: #172949; }
-  #usabai-install .si-close { background: #bd242e; }
-  #usabai-install .si-button:focus-visible { outline: 3px solid #ebaa48; outline-offset: 3px; }
-  #usabai-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
+  #souksan-install .si-add { background: #172949; }
+  #souksan-install .si-close { background: #bd242e; }
+  #souksan-install .si-button:focus-visible { outline: 3px solid #ebaa48; outline-offset: 3px; }
+  #souksan-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
 </style>
-<style>
-#app[data-ln-mode="public"] .ln-owner-only,
-#app[data-ln-mode="owner"] .ln-public-only { display:none!important; }
-#app[data-ln-mode="public"] :is(#v-add,#v-list,#v-sum).view.on { display:block; }
-#app[data-ln-mode="public"] :is(#v-list,#v-sum) > :not(.ln-public-only) { display:none!important; }
-#app[data-ln-mode="public"] :is(#lnPublicIntake,#lnMaskedList,#lnPublicSummary) { width:100%;max-width:780px;margin:0 auto; }
-#lnMaskedPager { margin-top:12px;align-items:center;justify-content:space-between; }
-#lnMaskedPager[hidden] { display:none; }
-#app[data-ln-mode="public"] #lnPublicIntake { width:100%; max-width:780px; margin:0 auto; }
-#app[data-ln-mode="public"] #lnOpenOwner { white-space:normal; min-height:44px; line-height:1.25; }
-#lnPublicFeedback:empty { display:none; }
-</style>
+<style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
+<style>#navAdmin[hidden],#recorder[hidden]{display:none!important}</style>
 </head>
 <body>
 
-<div class="usabai-intro" aria-hidden="true">
-  <svg class="usabai-intro__wave" viewBox="0 0 1200 480" preserveAspectRatio="none" focusable="false">
-    <path d="M0 249C218 118 347 91 554 170s392 109 646-62v372H0Z"/>
-    <path d="M0 335c229-105 346-95 570-46s378 27 630-69v260H0Z"/>
-  </svg>
-  <img class="usabai-intro__logo" src="logo.png" width="300" height="241" alt="">
+<div class="souksan-intro" aria-hidden="true">
+  <div class="souksan-intro__lockup">
+    <div class="souksan-intro__mark">
+      <img class="souksan-intro__piece souksan-intro__piece--top" src="logo.png?v=logo4"  alt="">
+      <img class="souksan-intro__piece souksan-intro__piece--bottom" src="logo.png?v=logo4"  alt="">
+    </div>
+    <div class="souksan-intro__wordmark">U-SABAI</div>
+  </div>
 </div>
 
 <div id="setup" class="gate"><div class="box">
   <h1>ຍັງບໍ່ທັນຕັ້ງຄ່າ Firebase</h1><p class="sub">ໃສ່ FIREBASE_CONFIG ໃນໄຟລ໌ index.html</p>
 </div></div>
 
-<div id="gate" class="gate"><div class="box">
-  <div class="logo-g"><img src="logo.png" alt="U-SABAI"></div>
-  <h1>ສະຖິຕິລູກຄ້າ</h1>
-  <p class="sub">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</p>
-  <div class="err" id="autherr"></div>
-  <button class="btn ghost" id="lnBackIntake" type="button">ກັບໄປແບບຟອມລູກຄ້າ</button>
-  <form id="loginForm" autocomplete="on">
-    <label class="f"><span>ອີເມວ</span>
-      <input class="input" id="email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="name@email.com"></label>
-    <label class="f"><span>ລະຫັດຜ່ານ</span>
-      <input class="input" id="pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••"></label>
-    <button class="btn" id="btnLogin" type="submit">ເຂົ້າສູ່ລະບົບ</button>
-  </form>
-  <div style="height:8px"></div>
-  <button class="btn ghost" id="btnForgot" style="font-size:14px">ລືມລະຫັດຜ່ານ?</button>
+<div id="gate" class="gate on"><div class="box">
+  <div class="logo-g"><img src="logo.png?v=logo4" alt="U-SABAI"></div>
+  <h1>ກຳລັງເຊື່ອມຕໍ່</h1><p class="sub">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</p>
+  <p class="sub" id="connection-status">ກຳລັງໂຫຼດຖານຂໍ້ມູນ…</p>
+  <button class="btn hide" id="retry-connection">ລອງໃໝ່</button>
 </div></div>
 
-<div id="gate-reset" class="gate"><div class="box">
-  <h1>ລືມລະຫັດຜ່ານ</h1><p class="sub">ໃສ່ອີເມວທີ່ໃຊ້ເຂົ້າລະບົບ</p>
-  <div class="err" id="reseterr"></div>
-  <label class="f"><span>ອີເມວ</span><input class="input" id="reset-email" type="email" inputmode="email"></label>
-  <button class="btn" id="btnSendReset">ສົ່ງລິງຄ໌ປ່ຽນລະຫັດ</button>
-  <div style="height:8px"></div>
-  <button class="btn ghost" id="btnBackLogin">ກັບຄືນ</button>
-  <div class="note">ຖ້າບໍ່ເຫັນອີເມວ ໃຫ້ກວດກ່ອງ <b>Spam</b> — ຜູ້ສົ່ງ <code>noreply@usb1-a6129.firebaseapp.com</code> ພົບແລ້ວກົດ “Not spam” ເທື່ອດຽວ ຫຼື ຕິດຕໍ່ຜູ້ຈັດການ</div>
-</div></div>
-
-<div id="app" data-ln-mode="public">
+<div id="app" class="hide">
   <header class="topbar">
-    <img class="wlogo" src="logo-white.png" alt="U-SABAI">
+    <img class="wlogo" src="logo-white.png?v=logo4" alt="U-SABAI">
     <div class="brand">
       <b>ສະຖິຕິລູກຄ້າ ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</b>
-      <span>ໂຄງການດິນຈັດສັນ</span>
+      <span>U-SABAI LAND AND HOUSE</span>
     </div>
-    <img class="hlogo" src="logo.png" alt="U-SABAI">
+    <img class="hlogo" src="logo.png?v=logo4" alt="U-SABAI">
     <div class="hpills">
-      <span class="pill navy">ບັນທຶກ ສະຖິຕິລູກຄ້າ</span>
-      <span class="pill white">ໂຄງການດິນຈັດສັນ</span>
+      <span class="pill navy">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</span>
+      <span class="pill white">U-SABAI LAND AND HOUSE</span>
     </div>
-    <div class="userbox ln-owner-only">
-      <span class="role" id="roleTag">ພະນັກງານ</span>
-      <span class="em" id="who"></span>
-      <button class="linkbtn" id="btnProfile">ໂປຣໄຟລ໌</button> ·
-      <button class="linkbtn" id="btnChangePw">ປ່ຽນລະຫັດ</button> ·
-      <button class="linkbtn" id="btnOut">ອອກ</button>
-    </div>
-    <div class="userbox ln-public-only"><button class="linkbtn" id="lnOpenOwner" type="button">ເຂົ້າສູ່ລະບົບຜູ້ດູແລ</button></div>
-    <div class="banner hide ln-owner-only" id="banner"></div>
+    <div class="userbox"><select id="recorder" hidden aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">ຜູ້ດູແລ</button></div>
+    <div class="banner hide" id="banner"></div>
   </header>
 
   <aside class="sidebar">
@@ -190,23 +177,14 @@
       <button data-v="add" aria-current="page">ບັນທຶກ</button>
       <button data-v="list">ລາຍຊື່</button>
       <button data-v="sum" id="navSum">ສະຫຼຸບ</button>
-      <button class="ln-owner-only" data-v="admin" id="navAdmin">ຜູ້ດູແລ</button>
+      <button data-v="admin" id="navAdmin" hidden>ຜູ້ດູແລ</button>
     </nav>
-    <div class="sidefoot">
-      <img src="office.jpg" alt="ສຳນັກງານ">
-      <p>
-        <b>ທີ່ຕັ້ງສຳນັກງານ</b>
-        ບ້ານໂພນສະຫວາດເໜືອ<br>
-        ເມືອງສີໂຄດຕະບອງ<br>
-        ນະຄອນຫຼວງວຽງຈັນ<br>
-        <span class="tel">020 55566555</span>
-      </p>
-    </div>
+    <div class="sidefoot"><p>U-SABAI LAND AND HOUSE</p></div>
   </aside>
 
   <main>
     <section class="view on" id="v-add">
-      <div class="card ln-owner-only">
+      <div class="card">
         <p class="eyebrow">ບັນທຶກລູກຄ້າໃໝ່</p>
         <label class="f"><span>ເບີໂທລະສັບ</span>
           <input class="input num" id="a-phone" type="tel" inputmode="tel" placeholder="020 xxxx xxxx">
@@ -220,9 +198,7 @@
             <input class="input" id="a-status-new" placeholder="ພິມສະຖານະໃໝ່ ເຊັ່ນ: ພື້ນທີ່ແພງເກີນໄປ">
             <button class="btn sm" type="button" id="a-status-save">ບັນທຶກ</button>
           </div></label>
-        <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ໃນການບັນທຶກຄັ້ງນີ້</span>
-          <input class="input num" id="a-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0">
-          <small class="hint" id="a-qty-hint">ໃສ່ຈຳນວນເມື່ອຈອງ ຫຼື ຂາຍ; ປ່ອຍຫວ່າງຖ້າຕິດຕໍ່ທົ່ວໄປ.</small></label>
+    <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ໃນຄັ້ງນີ້</span><input class="input num" id="a-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" value="0"><small class="hint">ໃສ່ຈຳນວນເມື່ອຈອງ ຫຼື ເຮັດສັນຍາໃໝ່; 0 = ຕິດຕໍ່ທົ່ວໄປ (ບໍ່ນັບຊ້ຳ)</small></label>
         <div class="f"><span class="lab">ໂຄງການທີ່ລູກຄ້າສົນໃຈ <small>· ເລືອກໄດ້ຫຼາຍໂຄງການ</small></span>
           <div class="chips" id="a-projects" role="group" aria-label="ໂຄງການທີ່ລູກຄ້າສົນໃຈ"></div>
           <input class="input hide" id="a-project-other" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ ຫຼື ສິ່ງທີ່ລູກຄ້າສົນໃຈ"></div>
@@ -240,10 +216,10 @@
           </div></label>
         <label class="f"><span>ໝາຍເຫດ</span>
           <textarea class="input" id="a-note" placeholder="ເຊັ່ນ: ຖາມລາຄາຕອນໜ້າຕິດຖະໜົນ"></textarea></label>
-        <button class="btn orange" id="btnAdd">+ ເພີ່ມລູກຄ້າ</button>
+        <button class="btn orange" id="btnAdd" disabled>+ ເພີ່ມລູກຄ້າ</button>
       </div>
 
-      <aside class="card ln-owner-only" id="sidecard">
+      <aside class="card" id="sidecard">
         <p class="eyebrow">ລາຍການທີ່ບັນທຶກ</p>
         <div class="tstats">
           <div><b class="num" id="t-today">0</b><span>ມື້ນີ້</span></div>
@@ -253,15 +229,6 @@
         <p class="eyebrow" style="margin-top:18px">ບັນທຶກລ່າສຸດມື້ນີ້</p>
         <div id="todaylist"></div>
       </aside>
-      <form class="card ln-public-only" id="lnPublicIntake">
-        <p class="eyebrow">ບັນທຶກລູກຄ້າໃໝ່</p>
-        <label class="f"><span>ເບີໂທລະສັບ</span><input id="lnNewPhone" class="input num" required maxlength="24" type="tel" autocomplete="tel" inputmode="tel" placeholder="020 xxxx xxxx"></label>
-        <label class="f"><span>ຊື່ລູກຄ້າ</span><input id="lnNewName" class="input" required maxlength="100" autocomplete="name"></label>
-        <label class="f"><span>ໂຄງການ</span><input id="lnNewPlot" class="input" maxlength="80" placeholder="ພິມຊື່ໂຄງການ (ຖ້າມີ)"></label>
-        <label class="f"><span>ໝາຍເຫດ</span><textarea id="lnNewNote" class="input" maxlength="300" rows="3" placeholder="ຂໍ້ມູນເພີ່ມເຕີມ (ຖ້າມີ)"></textarea></label>
-        <p id="lnPublicFeedback" class="hint" aria-live="polite" aria-atomic="true"></p>
-        <button id="lnPublicSave" class="btn orange" type="submit">+ ເພີ່ມລູກຄ້າ</button>
-      </form>
     </section>
 
     <section class="view" id="v-list">
@@ -271,22 +238,11 @@
       </div>
       <div class="card">
         <p class="eyebrow">ຄົ້ນຫາ</p>
-        <input class="input num" id="q" type="search" inputmode="tel" placeholder="ພິມເບີໂທ ຫຼື ຊື່ລູກຄ້າ">
+        <input class="input num" id="q" type="search" placeholder="ຄົ້ນຫາຕາມລະຫັດລູກຄ້າ">
         <div style="height:8px"></div>
         <select class="input" id="l-status"></select>
       </div>
       <div class="card"><div id="list"></div></div>
-      <div id="lnMaskedList" class="card ln-public-only">
-        <p class="eyebrow">ລາຍຊື່ລູກຄ້າ</p>
-        <p class="hint">ສະແດງລາຍການແບບບໍ່ລະບຸຊື່ ຫຼື ເບີໂທ</p>
-        <label class="f"><span>ເດືອນ</span><select class="input" id="lnMaskedMonth"></select></label>
-        <div id="lnMaskedRows" aria-live="polite"></div>
-        <div class="row" id="lnMaskedPager">
-          <button class="btn ghost sm" id="lnMaskedPrev" type="button">ກ່ອນໜ້າ</button>
-          <span id="lnMaskedPage" aria-live="polite"></span>
-          <button class="btn ghost sm" id="lnMaskedNext" type="button">ຕໍ່ໄປ</button>
-        </div>
-      </div>
     </section>
 
     <section class="view" id="v-sum">
@@ -303,14 +259,13 @@
             <select class="input num" id="s-month" aria-label="ເດືອນ"></select>
             <select class="input" id="s-project" aria-label="ໂຄງການ"></select>
           </div>
-          <div class="bignum"><b class="num" id="s-total">0</b><span>ລູກຄ້າຕິດຕໍ່ເຂົ້າມາ</span></div>
+          <div id="range-fields" class="row hide" style="margin:10px 0"><label class="f" style="flex:1;min-width:0"><span>ຈາກວັນທີ</span><input class="input" type="date" id="s-from"></label><label class="f" style="flex:1;min-width:0"><span>ຫາວັນທີ</span><input class="input" type="date" id="s-to"></label></div><p id="range-error" class="hint" style="color:#b3261e"></p><div class="bignum"><b class="num" id="s-total">0</b><span>ລູກຄ້າຕິດຕໍ່ເຂົ້າມາ</span></div>
           <div class="stats">
             <div class="stat sold"><b class="num" id="s-sold">0</b><span>ປິດຍອດຂາຍແລ້ວ</span></div>
             <div class="stat open"><b class="num" id="s-open">0</b><span>ຜູ້ສົນໃຈ</span></div>
             <div class="stat top"><b class="num" id="s-top">—</b><span id="s-toplab">ສະຖານະທີ່ພົບຫຼາຍສຸດ</span></div>
-            <div class="stat del"><b class="num" id="s-del">0</b><span>ຍົກເລີກ (ພິມເບີຜິດ)</span></div>
           </div>
-          <div class="sale-summary" id="s-plot-totals"></div><div class="exrow">
+          <div class="sale-summary" id="s-sales"></div><div class="exrow">
             <button class="btn" type="button" id="btnMonPdf">📄 ບັນທຶກ PDF</button>
             <button class="btn orange" type="button" id="btnMonImg">🖼 ບັນທຶກຮູບ</button>
             <button class="btn ghost report-text-btn" type="button" id="btnMonText">ຄັດລອກຂໍ້ຄວາມລາຍງານ</button>
@@ -321,7 +276,6 @@
         <div class="card srccard"><p class="eyebrow">ເຫັນໂຄສະນາຈາກໃສ</p><div id="bysource"></div></div>
         <div class="card span2 rows2"><p class="eyebrow">ລາຍຊື່ລູກຄ້າ</p><div id="custlist"></div></div>
         <div class="card"><p class="eyebrow">ລາຍການບັນທຶກແຕ່ລະຄົນ</p><div id="byuser"></div></div>
-        <div class="card gonecard"><p class="eyebrow">ລາຍການທີ່ຍົກເລີກ (ພິມເບີຜິດ)</p><div id="deleted"></div></div>
       </div>
 
       <!-- ══ ລາຍວັນ ══ -->
@@ -330,9 +284,17 @@
           <p class="eyebrow">ສະຫຼຸບລາຍວັນ</p>
           <div class="filters daynav">
             <button class="btn ghost" type="button" id="d-prev" aria-label="ມື້ກ່ອນ">‹</button>
-            <select class="input num" id="d-day" aria-label="ວັນທີ"></select>
+            <input class="input num" id="d-day" type="date" aria-label="ວັນທີ">
             <button class="btn ghost" type="button" id="d-next" aria-label="ມື້ຖັດໄປ">›</button>
           </div>
+          <label class="date-multi-toggle"><input type="checkbox" id="d-multi"> ເລືອກຫຼາຍວັນ</label>
+          <div id="d-multi-panel" class="hide">
+            <p class="hint">ເລືອກວັນທີຕາມຕ້ອງການ (ສູງສຸດ 31 ວັນ) · ປ່ຽນເດືອນດ້ວຍປະຕິທິນດ້ານເທິງ</p>
+            <div id="d-date-grid" class="date-grid"></div>
+            <div id="d-selected" class="date-selected"></div>
+            <button class="btn ghost" type="button" id="d-reset">ເລືອກສະເພາະວັນທີດ້ານເທິງ</button>
+          </div>
+          <div id="d-counts" class="date-counts hide"></div>
           <div class="bignum"><b class="num" id="d-total">0</b><span id="d-caption">ລູກຄ້າໃນມື້ນີ້</span></div>
           <div class="stats">
             <div class="stat open"><b class="num" id="d-new">0</b><span>ລູກຄ້າໃໝ່</span></div>
@@ -340,7 +302,7 @@
             <div class="stat sold"><b class="num" id="d-sold">0</b><span>ປິດຍອດຂາຍ</span></div>
             <div class="stat"><b class="num" id="d-nop">0</b><span>ບໍ່ມີເບີໂທ</span></div>
           </div>
-          <div class="sale-summary" id="d-plot-totals"></div><div class="exrow">
+          <div class="sale-summary" id="d-sales"></div><div class="exrow">
             <button class="btn" type="button" id="btnDayPdf">📄 ບັນທຶກ PDF</button>
             <button class="btn orange" type="button" id="btnDayImg">🖼 ບັນທຶກຮູບ</button>
             <button class="btn ghost report-text-btn" type="button" id="btnDayText">ຄັດລອກຂໍ້ຄວາມລາຍງານ</button>
@@ -350,16 +312,6 @@
         <div class="card"><p class="eyebrow">ໂຄງການທີ່ສົນໃຈ</p><div id="d-proj"></div></div>
         <div class="card srccard"><p class="eyebrow">ເຫັນໂຄສະນາຈາກໃສ</p><div id="d-source"></div></div>
         <div class="card span3"><p class="eyebrow">ລາຍຊື່ລູກຄ້າ</p><div id="d-list"></div></div>
-      </div>
-      <div id="lnPublicSummary" class="card ln-public-only">
-        <p class="eyebrow">ສະຫຼຸບລູກຄ້າ</p>
-        <label class="f"><span>ເດືອນ</span><select class="input" id="lnPublicSummaryMonth"></select></label>
-        <div class="tstats" aria-live="polite">
-          <div><b class="num" id="lnSumTotal">—</b><span>ລູກຄ້າທັງໝົດ</span></div>
-          <div><b class="num" id="lnSumOpen">—</b><span>ສົນໃຈ / ຖາມ</span></div>
-          <div><b class="num" id="lnSumSold">—</b><span>ປິດຍອດຂາຍແລ້ວ</span></div>
-        </div>
-        <p class="hint" id="lnSumCoverage" aria-live="polite"></p>
       </div>
     </section>
 
@@ -400,11 +352,12 @@
         </div>
       </div>
 
-      <div class="card span3">
-        <p class="eyebrow">ຂໍ້ມູນໃໝ່ຈາກແບບຟອມ</p>
-        <p class="hint top">ກວດຂໍ້ມູນໃໝ່ກ່ອນນຳເຂົ້າລາຍຊື່ລູກຄ້າ</p>
-        <div id="lnIntakeQueue" aria-live="polite"></div>
-      </div>
+      <div class="card" id="recorder-card">
+        <p class="eyebrow">ເພີ່ມຜູ້ບັນທຶກ</p><div class="err" id="adminerr"></div>
+        <label class="f"><span>ຊື່ຜູ້ບັນທຶກ</span><input class="input" id="ad-name" maxlength="100" placeholder="ຊື່ ແລະ ນາມສະກຸນ"></label>
+        <button class="btn" id="btnMakeStaff">+ ເພີ່ມຊື່</button>
+        <p class="hint">ຊື່ທີ່ເລືອກເປັນຊື່ທີ່ຜູ້ໃຊ້ລະບຸເອງ, ບໍ່ແມ່ນບັນຊີຢືນຢັນຕົວຕົນ.</p>
+      </div><div class="card span2"><p class="eyebrow">ລາຍຊື່ຜູ້ບັນທຶກ</p><div id="stafflist"></div></div>
     </section>
   </main>
 </div>
@@ -427,9 +380,7 @@
         <input class="input" id="e-status-new" placeholder="ພິມສະຖານະໃໝ່">
         <button class="btn sm" type="button" id="e-status-save">ບັນທຶກ</button>
       </div></label>
-    <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ຂອງລາຍການຈອງ / ຂາຍ</span>
-      <input class="input num" id="e-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0">
-      <small class="hint" id="e-qty-hint">ປ່ອຍຫວ່າງເພື່ອຄົງຈຳນວນເດີມ; ໃສ່ 0 ເພື່ອແກ້ລາຍການລ່າສຸດເປັນສູນ.</small></label>
+    <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ໃນຄັ້ງນີ້</span><input class="input num" id="e-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" value="0"><small class="hint">ໃສ່ຈຳນວນເມື່ອຈອງ ຫຼື ເຮັດສັນຍາໃໝ່; 0 = ຕິດຕໍ່ທົ່ວໄປ (ບໍ່ນັບຊ້ຳ)</small></label>
     <div class="f"><span class="lab">ໂຄງການ <small>· ເລືອກໄດ້ຫຼາຍໂຄງການ</small></span>
       <div class="chips" id="e-projects" role="group" aria-label="ໂຄງການ"></div>
       <input class="input hide" id="e-project-other" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ"></div>
@@ -447,54 +398,23 @@
       </div></label>
     <label class="f"><span>ໝາຍເຫດ</span><textarea class="input" id="e-note"></textarea></label>
     <div class="ro" id="roMeta"></div>
-    <button class="btn" id="btnSave">ບັນທຶກການແກ້ໄຂ</button>
+    <p class="hint">ວັນທີນີ້ແມ່ນວັນທີເຫດການໃໝ່; ບໍ່ປ່ຽນວັນທີບັນທຶກຄັ້ງທຳອິດ.</p><button class="btn" id="btnSave" disabled>ບັນທຶກການແກ້ໄຂ</button>
     <div style="height:8px"></div>
     <div class="row">
       <button class="btn ghost" id="btnCancel">ປິດ</button>
       <button class="btn danger" id="btnDel">ລຶບ</button>
     </div>
     <div style="height:8px"></div>
-    <button class="btn ghost hide" id="btnRestore">↩ ກູ້ຄືນລາຍການນີ້</button>
   </div>
-</div></div>
-
-<div class="sheet" id="profsheet"><div>
-  <h3 id="profTitle">ໂປຣໄຟລ໌ຂອງຂ້ອຍ</h3>
-  <div class="err" id="proferr"></div>
-  <div class="profpic">
-    <div class="avatar-lg" id="prof-pic"></div>
-    <div class="profpic-btns">
-      <label class="btn ghost sm" for="prof-file">ເລືອກຮູບ</label>
-      <input type="file" id="prof-file" accept="image/*" style="display:none">
-      <button class="btn ghost sm" id="btnProfClear">ລຶບຮູບ</button>
-    </div>
-  </div>
-  <label class="f"><span>ຊື່ທີ່ຈະສະແດງ</span><input class="input" id="prof-name" placeholder="ຊື່ຫຼິ້ນ ຫຼື ຊື່ເຕັມ"></label>
-  <label class="f"><span>ຕຳແໜ່ງ / ໜ້າທີ່</span><input class="input" id="prof-title" placeholder="ເຊັ່ນ: ພະນັກງານຂາຍ"></label>
-  <label class="f"><span>ເບີໂທຕິດຕໍ່</span><input class="input num" id="prof-phone" type="tel" inputmode="tel" placeholder="020 xxxx xxxx"></label>
-  <div class="ro" id="prof-meta"></div>
-  <button class="btn" id="btnProfSave">ບັນທຶກໂປຣໄຟລ໌</button>
-  <div style="height:8px"></div>
-  <button class="btn ghost" id="btnProfCancel">ຍົກເລີກ</button>
-</div></div>
-
-<div class="sheet" id="pwsheet"><div>
-  <h3>ປ່ຽນລະຫັດຜ່ານ</h3>
-  <div class="err" id="pwerr"></div>
-  <label class="f"><span>ລະຫັດຜ່ານປັດຈຸບັນ</span><input class="input" id="pw-old" type="password"></label>
-  <label class="f"><span>ລະຫັດຜ່ານໃໝ່ (6 ຕົວຂຶ້ນໄປ)</span><input class="input" id="pw-new" type="password"></label>
-  <button class="btn" id="btnPwSave">ບັນທຶກລະຫັດໃໝ່</button>
-  <div style="height:8px"></div>
-  <button class="btn ghost" id="btnPwCancel">ຍົກເລີກ</button>
 </div></div>
 
 <div class="sheet" id="exsheet"><div>
   <h3 id="exTitle">ລາຍງານພ້ອມແລ້ວ</h3>
   <div class="expv"><img id="exImg" alt="ຕົວຢ່າງລາຍງານ"></div>
   <p class="exmeta" id="exMeta"></p>
-  <label class="f"><span>ຂໍ້ຄວາມລາຍງານ (WhatsApp)</span><textarea class="input" id="exText" rows="4" readonly></textarea></label>
+  <label class="f"><span>ຂໍ້ຄວາມລາຍງານ (WhatsApp)</span><textarea id="exText" class="input" rows="4" readonly></textarea></label>
   <button class="btn ghost" type="button" id="btnExCopy">ຄັດລອກຂໍ້ຄວາມ</button>
-  <div style="height:8px"></div>
+  <p class="hint">ຖ້າ WhatsApp ບໍ່ສະແດງຂໍ້ຄວາມພ້ອມຮູບ ໃຫ້ຄັດລອກແລ້ວວາງໃນກຸ່ມ.</p>
   <p class="hint hide" id="exHint">ຫຼື ກົດຄ້າງທີ່ຮູບດ້ານເທິງ ແລ້ວເລືອກ “ບັນທຶກຮູບ”</p>
   <button class="btn orange" type="button" id="btnExShare">📤 ແຊຣ໌ / ບັນທຶກລົງເຄື່ອງ</button>
   <div style="height:8px"></div>
@@ -509,27 +429,33 @@
 <div class="toast" id="toast"></div>
 <div id="sheetprint"></div>
 
-<dialog id="usabai-install" aria-labelledby="usabai-install-title" aria-describedby="usabai-install-copy">
-  <img class="si-icon" src="logo.png" width="300" height="241" alt="">
-  <h2 id="usabai-install-title">ຕິດຕັ້ງ U-SABAI ໃນໜ້າຈໍ</h2>
-  <p id="usabai-install-copy">ເປີດແອັບໄດ້ໄວຈາກໄອຄອນໃນໜ້າຈໍຫຼັກ.</p>
-  <p id="usabai-install-help" class="si-help" role="status" hidden>ເປີດເມນູ ⋮ ໃນບຣາວເຊີ ແລ້ວເລືອກ “Install app” ຫຼື “Add to Home screen”.</p>
-  <button type="button" class="si-button si-add" id="usabai-install-add">ຕິດຕັ້ງແອັບ</button>
-  <button type="button" class="si-button si-close" id="usabai-install-close">ປິດໜ້ານີ້</button>
+<dialog id="recorder-dialog" aria-labelledby="recorder-dialog-title" style="border:0;border-radius:16px;padding:22px;width:min(90vw,400px);box-shadow:0 12px 60px #0005;color:var(--ink)">
+  <h3 id="recorder-dialog-title" style="margin:0 0 10px">ກະລຸນາເລືອກຊື່ຜູ້ບັນທຶກກ່ອນ</h3>
+  <p class="hint">ຊື່ຈະຖືກລ້າງທຸກ 5 ນາທີ ຫຼື ເມື່ອໂຫຼດໜ້າໃໝ່.</p>
+  <select id="recorder-pick" class="input" aria-label="ຜູ້ບັນທຶກ"><option value="">ເລືອກຊື່</option></select>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" type="button" id="recorder-cancel">ຍົກເລີກ</button><button class="btn" type="button" id="recorder-confirm">ຢືນຢັນຊື່</button></div>
 </dialog>
-<script id="usabai-install-script">
+<dialog id="souksan-install" aria-labelledby="souksan-install-title" aria-describedby="souksan-install-copy">
+  <img class="si-icon" src="logo.png?v=logo4"  alt="">
+  <h2 id="souksan-install-title">ຕິດຕັ້ງ U-SABAI ໃນໜ້າຈໍ</h2>
+  <p id="souksan-install-copy">ເປີດແອັບໄດ້ໄວຈາກໄອຄອນໃນໜ້າຈໍຫຼັກ.</p>
+  <p id="souksan-install-help" class="si-help" role="status" hidden>ເປີດເມນູ ⋮ ໃນບຣາວເຊີ ແລ້ວເລືອກ “Install app” ຫຼື “Add to Home screen”.</p>
+  <button type="button" class="si-button si-add" id="souksan-install-add">ຕິດຕັ້ງແອັບ</button>
+  <button type="button" class="si-button si-close" id="souksan-install-close">ປິດໜ້ານີ້</button>
+</dialog>
+<script id="souksan-install-script">
 (() => {
   const platform = navigator.userAgentData && navigator.userAgentData.platform;
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/i.test(ua) || !(/Android/i.test(platform || '') || /Android/i.test(ua))) return;
 
-  const dialog = document.getElementById('usabai-install');
+  const dialog = document.getElementById('souksan-install');
   if (typeof dialog.showModal !== 'function') return;
-  const install = document.getElementById('usabai-install-add');
-  const close = document.getElementById('usabai-install-close');
-  const help = document.getElementById('usabai-install-help');
-  const lastKey = 'usabai.install.lastShown.v1';
-  const installedKey = 'usabai.install.installed.v1';
+  const install = document.getElementById('souksan-install-add');
+  const close = document.getElementById('souksan-install-close');
+  const help = document.getElementById('souksan-install-help');
+  const lastKey = 'souksan.install.lastShown.v1';
+  const installedKey = 'souksan.install.installed.v1';
   const week = 7 * 24 * 60 * 60 * 1000;
   const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)');
   let deferredPrompt = null;
@@ -594,7 +520,7 @@
   function showIfEligible() {
     clearTimeout(timer);
     if (!started || shown || suppressed() || document.visibilityState === 'hidden') return;
-    if (document.querySelector('dialog[open], .modal.on, .sheet.on, #gate-reset.on')) {
+    if (document.querySelector('dialog[open], .modal.on, .sheet.on')) {
       if (Date.now() < limit) timer = setTimeout(showIfEligible, 450);
       return;
     }
@@ -608,7 +534,7 @@
     started = true;
     limit = Date.now() + 10000;
     showIfEligible();
-  }, 3150);
+  }, 2150);
   document.addEventListener('visibilitychange', showIfEligible);
 })();
 </script>
@@ -621,6 +547,6 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="app.js?v=25"></script>
+<script type="module" src="ln-standard.js?v=1"></script>
 </body>
 </html>

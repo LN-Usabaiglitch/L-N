@@ -1549,11 +1549,14 @@ function openOwnerIntake(){
             const contact=entry.data(), target=doc(COL,"intake_"+row.id);
             const duplicate=await tx.get(target);
             if(!duplicate.exists()){
-              const day=today(),by=auth.currentUser.email;
-              tx.set(target,{name:contact.name,phone:contact.phone,autoNum:null,
-                nophone:false,status:"open",date:day,lastDate:day,projects:[],project:NOPROJ,source:"",
-                note:[contact.plot,contact.note].filter(Boolean).join(" · "),by,
-                deleted:false,createdAt:serverTimestamp(),history:[{d:day,st:"open",by,t:Date.now(),pj:[]}]});
+              const day=/^20\d{2}-\d{2}-\d{2}$/.test(contact.date||"")?contact.date:today();
+              const by=auth.currentUser.email, status=contact.customerStatus||"open";
+              const projects=String(contact.plot||"").split("\n").map(v=>v.trim()).filter(Boolean);
+              const name=contact.name||"", autoNum=name?null:nextNum();
+              const history=withPlotCount({d:day,st:status,by,t:Date.now(),pj:projects},contact.quantity||0);
+              tx.set(target,{name,phone:contact.phone||"",autoNum,nophone:!!contact.noPhone,status,
+                date:day,lastDate:day,projects,project:projects.join(", ")||NOPROJ,source:contact.source||"",
+                note:contact.note||"",by,deleted:false,createdAt:serverTimestamp(),history:[history]});
             }
             tx.update(row.ref,{status:"imported",reviewedAt:serverTimestamp()});
           });
@@ -1566,12 +1569,12 @@ function openOwnerIntake(){
 }
 
 // The public views consume only numeric monthly totals, never raw customer records.
-const LN_ROLLUP="ln_public_stats", PUBLIC_PAGE_SIZE=24;
+const LN_ROLLUP="ln_public_stats", LN_PUBLIC_DAYS="ln_public_daily", PUBLIC_PAGE_SIZE=24;
 const emptyCounts=()=>({total:0,open:0,sold:0});
 const monthKey=/^20\d{2}-(?:0[1-9]|1[0-2])$/;
 let seedRollups=null, guestRollups={}, publicRollupsLoading=false, maskedPage=0;
 let publicRollupUnsub=null,lastPublish="",publishing=false,publishTimer=null;
-let savedRollupMonths=null;
+let savedRollupMonths=null,savedRollupDays=null;
 const safeCounts=o=>{if(!o||!["total","open","sold"].every(k=>Number.isSafeInteger(o[k])&&o[k]>=0&&o[k]<=1000000)||o.open+o.sold>o.total)return null;
   return {total:o.total,open:o.open,sold:o.sold};};
 function fetchSeedRollups(){
@@ -1640,10 +1643,17 @@ function publishPublicRollups(uid, liveItems){
     if(auth.currentUser?.uid!==uid||!isOwner(auth.currentUser.email))return;
     if(publishing){publishPublicRollups(uid,liveItems);return;}
     const seed=await fetchSeedRollups();
-    if(!savedRollupMonths){
-      try{const a=await getDocsFromServer(collection(db,LN_ROLLUP));savedRollupMonths=new Set(a.docs.map(d=>d.id).filter(m=>monthKey.test(m)));}
-      catch(_){return;}
+    const dayKey=/^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
+    if(!savedRollupMonths||!savedRollupDays){
+      try{
+        const [a,b,c]=await Promise.all([getDocsFromServer(collection(db,LN_ROLLUP)),
+          getDocsFromServer(collection(db,LN_PUBLIC_DAYS)),fetch("ln-public-days.json?v=1").then(r=>{if(!r.ok)throw Error();return r.json();})]);
+        savedRollupMonths=new Set(a.docs.map(d=>d.id).filter(m=>monthKey.test(m)));
+        savedRollupDays=new Set([...b.docs.map(d=>d.id),...Object.keys(c)].filter(v=>dayKey.test(v)));
+      }catch(_){return;}
     }
+    const days=Object.fromEntries([...savedRollupDays].map(k=>[k,emptyCounts()]));
+    const count=(c,status)=>{c.total++;if(status==="sold")c.sold++;else if(!status||status==="open")c.open++;};
     if(auth.currentUser?.uid!==uid||!isOwner(auth.currentUser.email))return;
     const summaries=Object.fromEntries([...new Set([today().slice(0,7),...Object.keys(seed),...Object.keys(guestRollups),...savedRollupMonths])].filter(m=>monthKey.test(m)).map(m=>[m,emptyCounts()]));
     for(const record of liveItems){
@@ -1651,16 +1661,19 @@ function publishPublicRollups(uid, liveItems){
       const k=String(record.date||"").slice(0,7);
       if(!monthKey.test(k))continue;
       const c=summaries[k]||=emptyCounts();
-      c.total++;if(record.status==="sold")c.sold++;else if(!record.status||record.status==="open")c.open++;
+      count(c,record.status);
+      if(dayKey.test(record.date))count(days[record.date]||=emptyCounts(),record.status);
     }
     const src=Object.entries(summaries).sort((a,b)=>a[0].localeCompare(b[0]));
-    const sig=JSON.stringify(src);
-    if(sig===lastPublish||src.length>400||!src.every(([,v])=>safeCounts(v)))return;
+    const daily=Object.entries(days).sort((a,b)=>a[0].localeCompare(b[0]));
+    const sig=JSON.stringify([src,daily]);
+    if(sig===lastPublish||src.length+daily.length>480||![...src,...daily].every(([,v])=>safeCounts(v)))return;
     publishing=true;
     try{
       const b=writeBatch(db);
       for(const [m,v] of src)b.set(doc(db,LN_ROLLUP,m),v);
-      await b.commit();lastPublish=sig;src.forEach(([m])=>savedRollupMonths.add(m));
+      for(const [day,v] of daily)b.set(doc(db,LN_PUBLIC_DAYS,day),v);
+      await b.commit();lastPublish=sig;src.forEach(([m])=>savedRollupMonths.add(m));daily.forEach(([day])=>savedRollupDays.add(day));
     }catch(_){ /* admin workflow remains usable; public views keep their last safe snapshot */ }
     finally{publishing=false;}
   },700);
@@ -1732,6 +1745,6 @@ onAuthStateChanged(auth,user=>{
     closeEx();clearExport();$("#exText").value="";
     if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value="";
-    showPublicIntake();
+    if(location.hash==="#owner")showGate("#gate");else showPublicIntake();
   }
 });
