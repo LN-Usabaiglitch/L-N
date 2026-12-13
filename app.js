@@ -2,6 +2,7 @@
    ຄ່າຕັ້ງທັງໝົດຢູ່ໄຟລ໌ config.js — ແກ້ຢູ່ນັ້ນ
    ══════════════════════════════════════════════════ */
 import { MANAGERS, FIREBASE_CONFIG } from "./config.js";
+import { parsePlotCount,withPlotCount,validPlotCount,updateLastPlotCount,totalsForPlots } from "./plot-events.js?v=1";
 
 /* ═══════ 3) ລາຍຊື່ໂຄງການ — ຈັດການໄດ້ໃນແຖບ “ຜູ້ດູແລ” ═══════ */
 let PROJECTS = [];
@@ -32,6 +33,7 @@ const STAFF = collection(db,"staff");
 const CFG   = doc(db,"config","app");
 
 let items=[], staff=[], unsub=null, unsubStaff=null, unsubCfg=null;
+let customerDataReady=false;
 let editId=null, addStatus="open", editStatus="open", listFilter="all", addSource="", editSource="";
 let manager=false;
 const OWNERS=MANAGERS.map(e=>e.toLowerCase());
@@ -448,7 +450,7 @@ const stText=e=>e.st?statusLabel(e.st):"—";
 /* ຂໍ້ຄວາມສັ້ນ: 2026-09-21 ມັດຈຳ 10% → 2026-09-22 ປິດຍອດຂາຍແລ້ວ */
 function histText(it){
   const h=timeline(it); if(h.length<2) return "";
-  const part=e=>e.d+(e.st?" "+statusLabel(e.st):"");
+  const part=e=>e.d+(e.st?" "+statusLabel(e.st):"")+(validPlotCount(e)?" "+validPlotCount(e)+" ຕອນ":"");
   const list=h.length>4?[part(h[0]),"…",...h.slice(-2).map(part)]:h.map(part);
   return list.join(" → ");
 }
@@ -469,7 +471,7 @@ let addStatusTouched=false;
 $("#a-status").addEventListener("change",()=>{ if($("#a-status").value!==ADDNEW) addStatusTouched=true; });
 
 function resetAddForm(){
-  $("#a-name").value="";$("#a-note").value="";
+  $("#a-name").value="";$("#a-note").value="";$("#a-qty").value="";
   $("#a-nophone").checked=false;syncAddPhone();$("#a-phone").value=PH_PREFIX+" ";
   setDate("#a-y","#a-m","#a-d",today());
   resetChips("#a-projects","#a-project-other");
@@ -499,6 +501,8 @@ $("#btnAdd").onclick=async()=>{
     if(pSrc) addSource=pSrc;
     const src=addSource||"";
     const dup=noPhone?null:findByPhone(phone);
+    const eventStatus=dup&&!addStatusTouched?(dup.status||"open"):addStatus;
+    const qty=parsePlotCount($("#a-qty").value,eventStatus);
     if(dup){
       /* ── ເບີຊ້ຳ: ອັບເດດແຖວເກົ່າ ບໍ່ເພີ່ມໃໝ່ ──
          ໂຄງການ = ລວມຂອງເກົ່າ + ທີ່ເລືອກໃໝ່, ສະຖານະປ່ຽນສະເພາະເມື່ອເລືອກເອງ */
@@ -508,7 +512,7 @@ $("#btnAdd").onclick=async()=>{
         lastDate:dt>prevLast?dt:prevLast,lastBy:me,updatedAt:serverTimestamp()};
       if(addStatusTouched) patch.status=addStatus;
       /* ບັນທຶກເຂົ້າປະຫວັດ: ວັນທີ + ສະຖານະຂອງມື້ນີ້ */
-      const entry={d:dt,st:addStatusTouched?addStatus:(dup.status||"open"),by:me,t:Date.now()};
+      const entry=withPlotCount({d:dt,st:eventStatus,by:me,t:Date.now(),pj:projs.length?projs:merged},qty);
       if(note) entry.n=note;
       if(projs.length) entry.pj=projs;
       if(Array.isArray(dup.history)&&dup.history.length) patch.history=arrayUnion(entry);
@@ -521,7 +525,7 @@ $("#btnAdd").onclick=async()=>{
       toast("ລູກຄ້າເກົ່າ (ຈາກ "+firstDay+") — ບັນທຶກການຕິດຕໍ່ວັນທີ "+dt+" ແລ້ວ ✓");
     }else{
       const {name,autoNum}=parseName(typedName,nextNum());
-      const first={d:dt,st:addStatus,by:auth.currentUser.email,t:Date.now()};
+      const first=withPlotCount({d:dt,st:addStatus,by:auth.currentUser.email,t:Date.now(),pj:projs},qty);
       if(note) first.n=note;
       if(projs.length) first.pj=projs;
       await addDoc(COL,{phone,name,autoNum,nophone:noPhone,status:addStatus,
@@ -596,6 +600,9 @@ function openRec(id){
   fillSourceSel("#e-source",editSource);$("#e-source-add").classList.add("hide");
   setDate("#e-y","#e-m","#e-d",it.date||today());
   $("#e-note").value=it.note||"";
+  $("#e-qty").value="";
+  const latestQty=validPlotCount(timeline(it).at(-1)||{});
+  $("#e-qty-hint").textContent=(latestQty?"ຈຳນວນເດີມ: "+latestQty+" ຕອນ · ":"")+"ປ່ອຍຫວ່າງເພື່ອຄົງຈຳນວນເດີມ; ໃສ່ 0 ເພື່ອແກ້ລາຍການລ່າສຸດເປັນສູນ.";
   fillStatusSel("#e-status",editStatus,{withAdd:true});$("#e-status-add").classList.add("hide");
   renderHist(it);
   $("#roMeta").innerHTML=`<div><span>ເພີ່ມໂດຍ</span><b>${esc(who(it.by))}</b></div>
@@ -612,7 +619,7 @@ function renderHist(it){
     <div class="hrow">
       <span class="hdot" style="background:${e.st?statusColor(e.st):"#9AA0A6"}"></span>
       <span class="hbody"><b class="num">${esc(e.d)}</b> · ${esc(stText(e))}${i===0?' <i class="stbadge visits">ຄັ້ງທຳອິດ</i>':""}
-        <small>${esc(who(e.by))}${e.pj&&e.pj.length?" · "+esc(e.pj.join(", ")):""}${e.n?" · "+esc(e.n):""}</small></span>
+        <small>${validPlotCount(e)?validPlotCount(e)+" ຕອນ · ":""}${esc(who(e.by))}${e.pj&&e.pj.length?" · "+esc(e.pj.join(", ")):""}${e.n?" · "+esc(e.n):""}</small></span>
       ${real&&i>0&&!e.synth?`<button type="button" class="btn danger sm" data-delh="${e.t||0}" data-d="${esc(e.d)}">ລຶບ</button>`:""}
     </div>`).join("");
 }
@@ -653,9 +660,14 @@ $("#btnSave").onclick=async()=>{
     const pSt=await pendingPick("status","#e-status","#e-status-new"); if(pSt) editStatus=pSt;
     const pSrc=await pendingPick("source","#e-source","#e-source-new"); if(pSrc) editSource=pSrc;
     const projs=chipsValue("#e-projects","#e-project-other");
-    await updateDoc(doc(db,"customers",editId),{phone:ePh,nophone:eNo,name,autoNum,
+    const qty=parsePlotCount($("#e-qty").value,editStatus);
+    const history=updateLastPlotCount(timeline(cur),{previousStatus:cur.status,status:editStatus,count:qty,
+      date:today(),by:auth.currentUser.email,projects:projs,time:Date.now()});
+    const patch={phone:ePh,nophone:eNo,name,autoNum,
       status:editStatus,projects:projs,project:projs.length?projs.join(", "):NOPROJ,source:editSource||"",
-      date:getDate("#e-y","#e-m","#e-d"),note:$("#e-note").value.trim()});
+      date:getDate("#e-y","#e-m","#e-d"),note:$("#e-note").value.trim()};
+    if(history){patch.history=history;patch.lastDate=history.map(e=>e.d).sort().at(-1);}
+    await updateDoc(doc(db,"customers",editId),patch);
     closeSheet();toast("ແກ້ໄຂແລ້ວ ✓");
   }catch(e){showErr("#editerr",e);}
   b.disabled=false;
@@ -682,6 +694,7 @@ $("#btnRestore").onclick=async()=>{
 
 function monthKeys(){
   const s=new Set(items.map(i=>(i.date||"").slice(0,7)).filter(Boolean));
+  alive().forEach(it=>timeline(it).forEach(e=>{if(e.d&&validPlotCount(e))s.add(e.d.slice(0,7));}));
   const d=new Date();s.add(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);
   return [...s].sort().reverse();
 }
@@ -769,12 +782,17 @@ function monthScope(){
     nop:rows.filter(isNoPhone).length};
 }
 
+function plotSummaryText(t){return "ຂາຍ "+t.sold+" ຕອນ · ຈອງ "+t.reserved+" ຕອນ";}
+function renderPlotTotals(sel,t){
+  $(sel).innerHTML='<div class="stats"><div class="stat sold"><b class="num">'+t.sold+' ຕອນ</b><span>ຂາຍ (ສັນຍາ)</span></div><div class="stat open"><b class="num">'+t.reserved+' ຕອນ</b><span>ຈອງ</span></div></div>';
+}
 function renderSummary(){
   fillMonths("#s-month");
   fillSumProjects();
   const S=monthScope(), rows=S.rows, total=rows.length;
   const pc=n=>total?Math.round(n/total*100):0;
   $("#s-total").innerHTML=nPeople(total);
+  renderPlotTotals("#s-plot-totals",totalsForPlots(alive(),timeline,{month:S.mk,project:S.pj,noProject:NOPROJ}));
   $("#s-sold").innerHTML=nPeople(S.sold);
   $("#s-open").innerHTML=nPeople(S.open);
   $("#s-del").innerHTML=nPeople(S.gone.length);
@@ -846,6 +864,7 @@ function renderDaily(){
   fillDays();
   const D=dayData($("#d-day").value);
   $("#d-total").innerHTML=nPeople(D.all.length);
+  renderPlotTotals("#d-plot-totals",totalsForPlots(alive(),timeline,{day:D.d}));
   $("#d-caption").textContent=D.d===today()?"ລູກຄ້າໃນມື້ນີ້":"ລູກຄ້າວັນທີ "+D.d;
   $("#d-new").innerHTML=nPeople(D.fresh.length);
   $("#d-upd").innerHTML=nPeople(D.upd.length);
@@ -912,6 +931,10 @@ $("#btnMonPdf").onclick=()=>makeReport("month","pdf");
 $("#btnMonImg").onclick=()=>makeReport("month","png");
 $("#btnDayPdf").onclick=()=>makeReport("day","pdf");
 $("#btnDayImg").onclick=()=>makeReport("day","png");
+$("#btnDayText").onclick=()=>copyReportText("day");
+$("#btnMonText").onclick=()=>copyReportText("month");
+$("#report-text-close").onclick=()=>$("#report-text-dialog").close();
+$("#report-text-copy").onclick=()=>copyReportCaption($("#report-text-value").value);
 
 /* ══════════════════════════════════════════════════════════════
    ລາຍງານ PDF / ຮູບ — ວາດເອງດ້ວຍ canvas (ບໍ່ພຶ່ງໄລບຣາຣີພາຍນອກ)
@@ -971,7 +994,7 @@ function reportData(kind){
     return {kind,title:"ລາຍງານລູກຄ້າປະຈຳວັນ",period:"ວັນທີ "+D.d,sub:"",file:"USABAI-daily-"+D.d,
       tiles:[["ລູກຄ້າທັງໝົດ",D.all.length,C_NAVY],["ລູກຄ້າໃໝ່",D.fresh.length,"#2B4C7E"],["ລູກຄ້າເກົ່າກັບມາ",D.upd.length,C_MUTED],
              ["ປິດຍອດຂາຍ",D.sold,"#2E6B4C"],["ບໍ່ມີເບີໂທ",D.nop,"#8A6D3B"]],
-      rows:D.all,B:breakdowns(D.all),users:D.users,gone:[],byOf:D.byOf,day:D.d};
+      rows:D.all,B:breakdowns(D.all),users:D.users,gone:[],byOf:D.byOf,day:D.d,plots:totalsForPlots(alive(),timeline,{day:D.d})};
   }
   const S=monthScope();
   const pjAll=S.pj==="all";
@@ -980,7 +1003,7 @@ function reportData(kind){
     file:"USABAI-monthly-"+(S.mk==="all"?"all":S.mk)+(pjAll?"":"-"+(PROJECTS.indexOf(S.pj)+1||"x")),
     tiles:[["ລູກຄ້າທັງໝົດ",S.rows.length,C_NAVY],["ປິດຍອດຂາຍແລ້ວ",S.sold,"#2E6B4C"],["ຜູ້ສົນໃຈ",S.open,"#2B4C7E"],
            ["ບໍ່ມີເບີໂທ",S.nop,C_MUTED],["ຍົກເລີກ (ພິມເບີຜິດ)",S.gone.length,"#B3261E"]],
-    rows:S.rows,B:breakdowns(S.rows),users:S.users,byOf:i=>i.by,
+    rows:S.rows,B:breakdowns(S.rows),users:S.users,byOf:i=>i.by,plots:totalsForPlots(alive(),timeline,{month:S.mk,project:S.pj,noProject:NOPROJ}),
     gone:S.gone.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""))};
 }
 
@@ -1097,7 +1120,7 @@ function signBlock(){return {type:"sign",h:176,draw:(x,y)=>{
 }};}
 function reportBlocks(R,logo,forImage){
   const tot=R.rows.length;
-  const out=[heroBlock(R,logo),tilesBlock(R)];
+  const out=[heroBlock(R,logo),tilesBlock(R),noteBlock(plotSummaryText(R.plots))];
   const multi=R.B.multi?"ລູກຄ້າ 1 ຄົນ ເລືອກໄດ້ຫຼາຍໂຄງການ — ລວມເປີເຊັນອາດເກີນ 100%":"";
   const staff=R.users.map((u,i)=>({label:u.name,n:u.n,color:PALETTE[i%PALETTE.length],right:`${u.n} ຄົນ · ຂາຍໄດ້ ${u.sold}`}));
   out.push(chartRowBlock(chartBlock("ສະຖານະລູກຄ້າ",R.B.st,tot),chartBlock("ເຫັນໂຄສະນາຈາກໃສ",R.B.sr,tot)));
@@ -1228,22 +1251,45 @@ async function renderPng(R,logo){
 const isTouch=()=>{try{return matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);}catch(_){return false;}};
 const canShareFile=f=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(_){return false;}};
 let exState=null, reportBusy=false;
+function captionFor(R){
+  return "ລາຍງານລູກຄ້າ — U-SABAI LAND AND HOUSE\n"+R.period+" ລູກຄ້າ "+R.rows.length+" ຄົນ";
+}
+function copyReportText(kind){
+  if(!auth.currentUser)return;
+  if(!customerDataReady){toast("ກຳລັງໂຫຼດຂໍ້ມູນ…");return;}
+  return copyReportCaption(captionFor(reportData(kind)));
+}
+async function copyReportCaption(value){
+  try{
+    await navigator.clipboard.writeText(value);
+    toast("ຄັດລອກແລ້ວ");
+  }catch(_){
+    const d=$("#report-text-dialog"), t=$("#report-text-value");
+    t.value=value;
+    if(!d.open) d.showModal();
+    t.focus();t.select();t.setSelectionRange(0,t.value.length);
+    try{if(document.execCommand("copy")) toast("ຄັດລອກແລ້ວ");}catch(_){}
+  }
+}
 async function makeReport(kind,fmt){
-  if(reportBusy) return;
+  if(reportBusy||!auth.currentUser) return;
+  if(!customerDataReady){toast("ກຳລັງໂຫຼດຂໍ້ມູນ…");return;}
+  const uid=auth.currentUser.uid, R=reportData(kind);
   const btn=$(kind==="day"?(fmt==="pdf"?"#btnDayPdf":"#btnDayImg"):(fmt==="pdf"?"#btnMonPdf":"#btnMonImg"));
   const label=btn.innerHTML;
   reportBusy=true; btn.disabled=true; btn.textContent="ກຳລັງສ້າງ…";
   try{
     await reportFonts();
     const logo=await reportLogo();
-    const R=reportData(kind);
+    if(auth.currentUser?.uid!==uid) return;
     const out=fmt==="pdf"?await renderPdf(R,logo):await renderPng(R,logo);
+    if(auth.currentUser?.uid!==uid){out.previews.forEach(u=>URL.revokeObjectURL(u));return;}
     const name=R.file+"."+fmt;
     let file;
     try{ file=new File([out.blob],name,{type:out.blob.type}); }catch(_){ file=out.blob; }
-    openExport({file,name,fmt,previews:out.previews,title:R.title+" · "+R.period+(R.sub?" · "+R.sub:"")});
+    openExport({file,name,fmt,previews:out.previews,title:R.title+" · "+R.period+(R.sub?" · "+R.sub:""),caption:captionFor(R)});
   }catch(e){ console.error(e); toast("ສ້າງລາຍງານບໍ່ໄດ້: "+((e&&e.message)||e)); }
-  reportBusy=false; btn.disabled=false; btn.innerHTML=label;
+  finally { reportBusy=false; btn.disabled=false; btn.innerHTML=label; }
 }
 function clearExport(){
   if(!exState) return;
@@ -1258,6 +1304,7 @@ function openExport(st){
   $("#exImg").src=st.previews[0];
   const kb=Math.max(1,Math.round(st.file.size/1024));
   $("#exMeta").innerHTML=`<b>${esc(st.title)}</b><br><span class="num">${esc(st.name)} · ${kb>=1024?(kb/1024).toFixed(1)+" MB":kb+" KB"}${st.fmt==="pdf"?" · "+st.previews.length+" ໜ້າ":""}</span>`;
+  $("#exText").value=st.caption;
   const touch=isTouch(), share=touch&&canShareFile(st.file);
   $("#btnExShare").classList.toggle("hide",!share);
   $("#btnExDown").classList.toggle("orange",!share);
@@ -1276,9 +1323,10 @@ function exDownload(){
 }
 $("#btnExShare").onclick=async()=>{
   if(!exState) return;
-  try{ await navigator.share({files:[exState.file],title:exState.title}); }
+  try{ await navigator.share({files:[exState.file],text:exState.caption}); }
   catch(e){ if(e&&e.name==="AbortError") return; exDownload(); }
 };
+$("#btnExCopy").onclick=()=>{if(exState&&auth.currentUser)return copyReportCaption(exState.caption);};
 $("#btnExDown").onclick=exDownload;
 $("#btnExPrint").onclick=()=>{
   if(!exState) return;
@@ -1523,7 +1571,7 @@ onAuthStateChanged(auth,user=>{
       $("#nav").querySelector('[data-v="add"]').setAttribute("aria-current","page");
     }
     if(!unsub)unsub=onSnapshot(query(COL,orderBy("date","desc")),snap=>{
-      items=snap.docs.map(d=>({id:d.id,...d.data()}));renderAll();
+      items=snap.docs.map(d=>({id:d.id,...d.data()}));customerDataReady=true;renderAll();
     },err=>{
       if(err.code==="permission-denied"){toast("ບັນຊີນີ້ຖືກປິດການໃຊ້ງານ");signOut(auth);}
       else toast("ໂຫຼດຂໍ້ມູນບໍ່ໄດ້: "+err.code);
@@ -1550,8 +1598,11 @@ onAuthStateChanged(auth,user=>{
     },()=>{});
   }else{
     if(unsub){unsub();unsub=null;}if(unsubStaff){unsubStaff();unsubStaff=null;}if(unsubCfg){unsubCfg();unsubCfg=null;}
-    items=[];staff=[];manager=false;
+    items=[];staff=[];manager=false;customerDataReady=false;
     $("#banner").classList.add("hide");
+    closeEx();clearExport();$("#exText").value="";
+    if($("#report-text-dialog").open) $("#report-text-dialog").close();
+    $("#report-text-value").value="";
     showGate("#gate");
   }
 });

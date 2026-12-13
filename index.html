@@ -36,8 +36,88 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Phetsarath:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=21">
+<link rel="preload" as="image" href="logo.png">
+<style id="usabai-intro-style">
+  .usabai-intro { display: none; }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .usabai-intro {
+      display: grid; position: fixed; z-index: 900; inset: 0; overflow: hidden;
+      place-items: center; pointer-events: none; background: #f7fbff; isolation: isolate;
+      animation: usabai-intro-exit 3s ease both;
+    }
+    .usabai-intro__wave {
+      position: absolute; z-index: -1; inset: 42% auto auto -30%;
+      width: 160%; height: 92%; max-height: 560px; transform-origin: 50% 75%;
+      animation: usabai-intro-wave 1.85s cubic-bezier(.2,.68,.22,1) both;
+    }
+    .usabai-intro__wave path:first-child { fill: #dcebf8; }
+    .usabai-intro__wave path:last-child { fill: #bcd9ef; }
+    .usabai-intro__logo {
+      width: clamp(130px, 37vw, 180px); height: auto;
+      animation: usabai-intro-logo 1s cubic-bezier(.25,.75,.3,1) 170ms both;
+    }
+    @keyframes usabai-intro-wave {
+      from { opacity: .15; transform: translate(-29%,38%) rotate(-8deg); }
+      to { opacity: .9; transform: translate(2%,12%) rotate(0); }
+    }
+    @keyframes usabai-intro-logo {
+      from { opacity: 0; transform: translateX(-40px) translateY(7px); }
+      to { opacity: 1; transform: translate(0,0); }
+    }
+    @keyframes usabai-intro-exit {
+      0%, 82% { opacity: 1; visibility: visible; }
+      to { opacity: 0; visibility: hidden; }
+    }
+  }
+  @media (max-width: 480px) {
+    .exrow { flex-wrap: wrap; }
+    .exrow .report-text-btn { flex: 1 0 100%; }
+  }
+</style>
+<style id="usabai-install-style">
+  #usabai-install:not([open]) { display: none; }
+  #usabai-install {
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 28px));
+    max-height: calc(100dvh - 28px);
+    padding: 24px 22px 18px;
+    border: 0;
+    border-radius: 24px;
+    background: #fff;
+    color: #172949;
+    box-shadow: 0 22px 70px #10234555;
+    text-align: center;
+  }
+  #usabai-install::backdrop { background: #10224399; }
+  #usabai-install .si-icon { width: 61px; height: 50px; object-fit: contain; margin-bottom: 8px; }
+  #usabai-install h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.45; }
+  #usabai-install p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; }
+  #usabai-install .si-button {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    border: 0;
+    border-radius: 999px;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+  }
+  #usabai-install .si-add { background: #172949; }
+  #usabai-install .si-close { background: #bd242e; }
+  #usabai-install .si-button:focus-visible { outline: 3px solid #ebaa48; outline-offset: 3px; }
+  #usabai-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
+</style>
 </head>
 <body>
+
+<div class="usabai-intro" aria-hidden="true">
+  <svg class="usabai-intro__wave" viewBox="0 0 1200 480" preserveAspectRatio="none" focusable="false">
+    <path d="M0 249C218 118 347 91 554 170s392 109 646-62v372H0Z"/>
+    <path d="M0 335c229-105 346-95 570-46s378 27 630-69v260H0Z"/>
+  </svg>
+  <img class="usabai-intro__logo" src="logo.png" width="300" height="241" alt="">
+</div>
 
 <div id="setup" class="gate"><div class="box">
   <h1>ຍັງບໍ່ທັນຕັ້ງຄ່າ Firebase</h1><p class="sub">ໃສ່ FIREBASE_CONFIG ໃນໄຟລ໌ index.html</p>
@@ -126,6 +206,9 @@
             <input class="input" id="a-status-new" placeholder="ພິມສະຖານະໃໝ່ ເຊັ່ນ: ພື້ນທີ່ແພງເກີນໄປ">
             <button class="btn sm" type="button" id="a-status-save">ບັນທຶກ</button>
           </div></label>
+        <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ໃນການບັນທຶກຄັ້ງນີ້</span>
+          <input class="input num" id="a-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0">
+          <small class="hint" id="a-qty-hint">ໃສ່ຈຳນວນເມື່ອຈອງ ຫຼື ຂາຍ; ປ່ອຍຫວ່າງຖ້າຕິດຕໍ່ທົ່ວໄປ.</small></label>
         <div class="f"><span class="lab">ໂຄງການທີ່ລູກຄ້າສົນໃຈ <small>· ເລືອກໄດ້ຫຼາຍໂຄງການ</small></span>
           <div class="chips" id="a-projects" role="group" aria-label="ໂຄງການທີ່ລູກຄ້າສົນໃຈ"></div>
           <input class="input hide" id="a-project-other" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ ຫຼື ສິ່ງທີ່ລູກຄ້າສົນໃຈ"></div>
@@ -193,9 +276,10 @@
             <div class="stat top"><b class="num" id="s-top">—</b><span id="s-toplab">ສະຖານະທີ່ພົບຫຼາຍສຸດ</span></div>
             <div class="stat del"><b class="num" id="s-del">0</b><span>ຍົກເລີກ (ພິມເບີຜິດ)</span></div>
           </div>
-          <div class="exrow">
+          <div class="sale-summary" id="s-plot-totals"></div><div class="exrow">
             <button class="btn" type="button" id="btnMonPdf">📄 ບັນທຶກ PDF</button>
             <button class="btn orange" type="button" id="btnMonImg">🖼 ບັນທຶກຮູບ</button>
+            <button class="btn ghost report-text-btn" type="button" id="btnMonText">ຄັດລອກຂໍ້ຄວາມລາຍງານ</button>
           </div>
         </div>
         <div class="card"><p class="eyebrow">ສະຖານະລູກຄ້າ — ທຽບກັນ</p><div id="bystatus"></div></div>
@@ -222,9 +306,10 @@
             <div class="stat sold"><b class="num" id="d-sold">0</b><span>ປິດຍອດຂາຍ</span></div>
             <div class="stat"><b class="num" id="d-nop">0</b><span>ບໍ່ມີເບີໂທ</span></div>
           </div>
-          <div class="exrow">
+          <div class="sale-summary" id="d-plot-totals"></div><div class="exrow">
             <button class="btn" type="button" id="btnDayPdf">📄 ບັນທຶກ PDF</button>
             <button class="btn orange" type="button" id="btnDayImg">🖼 ບັນທຶກຮູບ</button>
+            <button class="btn ghost report-text-btn" type="button" id="btnDayText">ຄັດລອກຂໍ້ຄວາມລາຍງານ</button>
           </div>
         </div>
         <div class="card"><p class="eyebrow">ສະຖານະລູກຄ້າ</p><div id="d-status"></div></div>
@@ -302,6 +387,9 @@
         <input class="input" id="e-status-new" placeholder="ພິມສະຖານະໃໝ່">
         <button class="btn sm" type="button" id="e-status-save">ບັນທຶກ</button>
       </div></label>
+    <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ຂອງລາຍການຈອງ / ຂາຍ</span>
+      <input class="input num" id="e-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0">
+      <small class="hint" id="e-qty-hint">ປ່ອຍຫວ່າງເພື່ອຄົງຈຳນວນເດີມ; ໃສ່ 0 ເພື່ອແກ້ລາຍການລ່າສຸດເປັນສູນ.</small></label>
     <div class="f"><span class="lab">ໂຄງການ <small>· ເລືອກໄດ້ຫຼາຍໂຄງການ</small></span>
       <div class="chips" id="e-projects" role="group" aria-label="ໂຄງການ"></div>
       <input class="input hide" id="e-project-other" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ"></div>
@@ -364,6 +452,9 @@
   <h3 id="exTitle">ລາຍງານພ້ອມແລ້ວ</h3>
   <div class="expv"><img id="exImg" alt="ຕົວຢ່າງລາຍງານ"></div>
   <p class="exmeta" id="exMeta"></p>
+  <label class="f"><span>ຂໍ້ຄວາມລາຍງານ (WhatsApp)</span><textarea class="input" id="exText" rows="4" readonly></textarea></label>
+  <button class="btn ghost" type="button" id="btnExCopy">ຄັດລອກຂໍ້ຄວາມ</button>
+  <div style="height:8px"></div>
   <p class="hint hide" id="exHint">ຫຼື ກົດຄ້າງທີ່ຮູບດ້ານເທິງ ແລ້ວເລືອກ “ບັນທຶກຮູບ”</p>
   <button class="btn orange" type="button" id="btnExShare">📤 ແຊຣ໌ / ບັນທຶກລົງເຄື່ອງ</button>
   <div style="height:8px"></div>
@@ -378,6 +469,118 @@
 <div class="toast" id="toast"></div>
 <div id="sheetprint"></div>
 
-<script type="module" src="app.js?v=21"></script>
+<dialog id="usabai-install" aria-labelledby="usabai-install-title" aria-describedby="usabai-install-copy">
+  <img class="si-icon" src="logo.png" width="300" height="241" alt="">
+  <h2 id="usabai-install-title">ຕິດຕັ້ງ U-SABAI ໃນໜ້າຈໍ</h2>
+  <p id="usabai-install-copy">ເປີດແອັບໄດ້ໄວຈາກໄອຄອນໃນໜ້າຈໍຫຼັກ.</p>
+  <p id="usabai-install-help" class="si-help" role="status" hidden>ເປີດເມນູ ⋮ ໃນບຣາວເຊີ ແລ້ວເລືອກ “Install app” ຫຼື “Add to Home screen”.</p>
+  <button type="button" class="si-button si-add" id="usabai-install-add">ຕິດຕັ້ງແອັບ</button>
+  <button type="button" class="si-button si-close" id="usabai-install-close">ປິດໜ້ານີ້</button>
+</dialog>
+<script id="usabai-install-script">
+(() => {
+  const platform = navigator.userAgentData && navigator.userAgentData.platform;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua) || !(/Android/i.test(platform || '') || /Android/i.test(ua))) return;
+
+  const dialog = document.getElementById('usabai-install');
+  if (typeof dialog.showModal !== 'function') return;
+  const install = document.getElementById('usabai-install-add');
+  const close = document.getElementById('usabai-install-close');
+  const help = document.getElementById('usabai-install-help');
+  const lastKey = 'usabai.install.lastShown.v1';
+  const installedKey = 'usabai.install.installed.v1';
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)');
+  let deferredPrompt = null;
+  let installed = false;
+  let shown = false;
+  let started = false;
+  let limit = 0;
+  let timer;
+
+  const get = key => {
+    try { return window.localStorage.getItem(key); } catch (_) { return null; }
+  };
+  const put = (key, value) => {
+    try { window.localStorage.setItem(key, value); } catch (_) {}
+  };
+  const hide = () => { if (dialog.open) dialog.close(); };
+  const markInstalled = () => {
+    installed = true;
+    deferredPrompt = null;
+    put(installedKey, 'yes');
+    hide();
+  };
+  const suppressed = () => {
+    if (installed || standalone.matches || get(installedKey) === 'yes') return true;
+    const last = Number(get(lastKey) || 0);
+    return last > 0 && Math.max(0, Date.now() - last) < week;
+  };
+
+  // Browsers require a user gesture for their actual install prompt.
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredPrompt = event;
+  });
+  window.addEventListener('appinstalled', markInstalled);
+  window.addEventListener('storage', event => {
+    if (event.key === installedKey && event.newValue === 'yes') markInstalled();
+  });
+  if (standalone.matches) markInstalled();
+  if (typeof standalone.addEventListener === 'function') {
+    standalone.addEventListener('change', event => { if (event.matches) markInstalled(); });
+  }
+
+  close.addEventListener('click', hide);
+  install.addEventListener('click', async () => {
+    if (!deferredPrompt) { help.hidden = false; return; }
+    const prompt = deferredPrompt;
+    deferredPrompt = null;
+    install.disabled = true;
+    try {
+      const request = prompt.prompt();
+      const result = await (request || prompt.userChoice);
+      const choice = result && result.outcome ? result : await prompt.userChoice;
+      if (choice && choice.outcome === 'accepted') markInstalled();
+      else hide();
+    } catch (_) {
+      help.hidden = false;
+    } finally {
+      install.disabled = false;
+    }
+  });
+
+  function showIfEligible() {
+    clearTimeout(timer);
+    if (!started || shown || suppressed() || document.visibilityState === 'hidden') return;
+    if (document.querySelector('dialog[open], .modal.on, .sheet.on, #gate-reset.on')) {
+      if (Date.now() < limit) timer = setTimeout(showIfEligible, 450);
+      return;
+    }
+    try {
+      dialog.showModal();
+      shown = true;
+      put(lastKey, String(Date.now()));
+    } catch (_) {}
+  }
+  window.setTimeout(() => {
+    started = true;
+    limit = Date.now() + 10000;
+    showIfEligible();
+  }, 3150);
+  document.addEventListener('visibilitychange', showIfEligible);
+})();
+</script>
+
+<dialog id="report-text-dialog" aria-labelledby="report-text-title" style="border:0;border-radius:16px;padding:22px;width:min(90vw,480px);box-shadow:0 12px 60px #0005;color:var(--ink)">
+  <h3 id="report-text-title" style="margin:0 0 10px">ຂໍ້ຄວາມລາຍງານ</h3>
+  <textarea class="input" id="report-text-value" rows="4" readonly aria-labelledby="report-text-title"></textarea>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" type="button" id="report-text-copy">ຄັດລອກ</button>
+    <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
+  </div>
+</dialog>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>
