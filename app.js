@@ -15,7 +15,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymou
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, memoryLocalCache, collection,
          addDoc, setDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp,
-         arrayUnion, arrayRemove, limit, where, writeBatch, runTransaction }
+         arrayUnion, arrayRemove, limit, where, writeBatch, runTransaction, getDocsFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = s => document.querySelector(s);
@@ -411,11 +411,13 @@ $("#btnPwSave").onclick=async()=>{
 };
 
 $("#nav").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b || ($("#app").dataset.lnMode==="public" && b.dataset.v!=="add"))return;
+  const b=e.target.closest("button");if(!b || ($("#app").dataset.lnMode==="public" && !["add","list","sum"].includes(b.dataset.v)))return;
   $("#nav").querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
   b.setAttribute("aria-current","page");
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
-  $("#v-"+b.dataset.v).classList.add("on");scrollTo(0,0);
+  $("#v-"+b.dataset.v).classList.add("on");
+  if($("#app").dataset.lnMode==="public" && b.dataset.v!=="add")loadPublicRollups();
+  scrollTo(0,0);
 });
 
 /* ── ຊ່ອງເບີ: ຕັ້ງ 020 ໄວ້ລ່ວງໜ້າ / ປຸ່ມບໍ່ມີເບີ ── */
@@ -1563,6 +1565,107 @@ function openOwnerIntake(){
   },()=>{list.textContent="ໂຫຼດຂໍ້ມູນໃໝ່ບໍ່ໄດ້.";});
 }
 
+// The public views consume only numeric monthly totals, never raw customer records.
+const LN_ROLLUP="ln_public_stats", PUBLIC_PAGE_SIZE=24;
+const emptyCounts=()=>({total:0,open:0,sold:0});
+const monthKey=/^20\d{2}-(?:0[1-9]|1[0-2])$/;
+let seedRollups=null, guestRollups={}, publicRollupsLoading=false, maskedPage=0;
+let publicRollupUnsub=null,lastPublish="",publishing=false,publishTimer=null;
+let savedRollupMonths=null;
+const safeCounts=o=>{if(!o||!["total","open","sold"].every(k=>Number.isSafeInteger(o[k])&&o[k]>=0&&o[k]<=1000000)||o.open+o.sold>o.total)return null;
+  return {total:o.total,open:o.open,sold:o.sold};};
+function fetchSeedRollups(){
+  if(!seedRollups)seedRollups=fetch("ln-public-months.json?v=1")
+    .then(r=>{if(!r.ok)throw Error("snapshot unavailable");return r.json();})
+    .then(o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>monthKey.test(k)&&safeCounts(v)).map(([k,v])=>[k,safeCounts(v)])))
+    .catch(()=>({}));
+  return seedRollups;
+}
+function setPublicMonths(){
+  const ms=Object.keys(guestRollups).filter(m=>monthKey.test(m)).sort().reverse();
+  for(const id of ["#lnMaskedMonth","#lnPublicSummaryMonth"]){
+    const e=$(id),prior=e.value;
+    e.replaceChildren(...ms.map(m=>new Option(m,m)));
+    if(ms.includes(prior))e.value=prior;
+    else if(ms.includes(today().slice(0,7)))e.value=today().slice(0,7);
+  }
+}
+function maskRow(n,st){
+  const r=document.createElement("div");r.className="item";
+  const name=document.createElement("span");name.className="nm";name.textContent="ລູກຄ້າ "+String(n).padStart(2,"0");
+  const stat=document.createElement("span");stat.className="pill";stat.textContent=st;
+  r.append(name,stat);return r;
+}
+function paintPublicRollups(){
+  const list=$("#lnMaskedRows"),m=$("#lnMaskedMonth").value,c=guestRollups[m];
+  list.replaceChildren();
+  if(!c||!c.total)list.textContent=c?"ບໍ່ມີລາຍການໃນເດືອນນີ້.":"ກຳລັງໂຫຼດຂໍ້ມູນ…";
+  const pages=Math.max(1,Math.ceil((c?.total||0)/PUBLIC_PAGE_SIZE));
+  maskedPage=Math.min(maskedPage,pages-1);
+  for(let j=maskedPage*PUBLIC_PAGE_SIZE;j<Math.min(c?.total||0,(maskedPage+1)*PUBLIC_PAGE_SIZE);j++)
+    list.append(maskRow(j+1,j<c.sold?"ປິດຍອດຂາຍແລ້ວ":j<c.sold+c.open?"ສົນໃຈ / ຖາມ":"ສະຖານະອື່ນ"));
+  $("#lnMaskedPager").hidden=pages<2;
+  $("#lnMaskedPage").textContent=(maskedPage+1)+" / "+pages;
+  $("#lnMaskedPrev").disabled=maskedPage===0;$("#lnMaskedNext").disabled=maskedPage>=pages-1;
+  const sc=guestRollups[$("#lnPublicSummaryMonth").value];
+  $("#lnSumTotal").textContent=sc?.total??"—";
+  $("#lnSumOpen").textContent=sc?.open??"—";
+  $("#lnSumSold").textContent=sc?.sold??"—";
+  const total=Object.values(guestRollups).reduce((v,row)=>v+row.total,0);
+  $("#lnSumCoverage").textContent=sc?"ລວມທຸກເດືອນທີ່ສະແດງ: "+total+" ຄົນ":"ກຳລັງໂຫຼດຂໍ້ມູນ…";
+}
+function loadPublicRollups(){
+  if(publicRollupsLoading||publicRollupUnsub)return;
+  publicRollupsLoading=true;
+  void fetchSeedRollups().then(seed=>{
+    if(!Object.keys(guestRollups).length){guestRollups={...seed};setPublicMonths();paintPublicRollups();}
+    publicRollupUnsub=onSnapshot(collection(db,LN_ROLLUP),snapshot=>{
+      const sanitized={...seed};
+      for(const n of snapshot.docs){const c=safeCounts(n.data());if(monthKey.test(n.id)&&c)sanitized[n.id]=c;}
+      guestRollups=sanitized;setPublicMonths();paintPublicRollups();
+    },()=>{
+      publicRollupUnsub=null;
+      if(!Object.keys(guestRollups).length){$("#lnMaskedRows").textContent="ໂຫຼດຂໍ້ມູນບໍ່ໄດ້.";$("#lnSumCoverage").textContent="ໂຫຼດຂໍ້ມູນບໍ່ໄດ້.";}
+    });
+    publicRollupsLoading=false;
+  });
+}
+$("#lnMaskedMonth").onchange=()=>{maskedPage=0;paintPublicRollups();};
+$("#lnPublicSummaryMonth").onchange=paintPublicRollups;
+$("#lnMaskedPrev").onclick=()=>{maskedPage=Math.max(0,maskedPage-1);paintPublicRollups();};
+$("#lnMaskedNext").onclick=()=>{maskedPage++;paintPublicRollups();};
+function publishPublicRollups(uid, liveItems){
+  if(publishTimer)clearTimeout(publishTimer);
+  publishTimer=setTimeout(async()=>{
+    if(auth.currentUser?.uid!==uid||!isOwner(auth.currentUser.email))return;
+    if(publishing){publishPublicRollups(uid,liveItems);return;}
+    const seed=await fetchSeedRollups();
+    if(!savedRollupMonths){
+      try{const a=await getDocsFromServer(collection(db,LN_ROLLUP));savedRollupMonths=new Set(a.docs.map(d=>d.id).filter(m=>monthKey.test(m)));}
+      catch(_){return;}
+    }
+    if(auth.currentUser?.uid!==uid||!isOwner(auth.currentUser.email))return;
+    const summaries=Object.fromEntries([...new Set([today().slice(0,7),...Object.keys(seed),...Object.keys(guestRollups),...savedRollupMonths])].filter(m=>monthKey.test(m)).map(m=>[m,emptyCounts()]));
+    for(const record of liveItems){
+      if(record.deleted)continue;
+      const k=String(record.date||"").slice(0,7);
+      if(!monthKey.test(k))continue;
+      const c=summaries[k]||=emptyCounts();
+      c.total++;if(record.status==="sold")c.sold++;else if(!record.status||record.status==="open")c.open++;
+    }
+    const src=Object.entries(summaries).sort((a,b)=>a[0].localeCompare(b[0]));
+    const sig=JSON.stringify(src);
+    if(sig===lastPublish||src.length>400||!src.every(([,v])=>safeCounts(v)))return;
+    publishing=true;
+    try{
+      const b=writeBatch(db);
+      for(const [m,v] of src)b.set(doc(db,LN_ROLLUP,m),v);
+      await b.commit();lastPublish=sig;src.forEach(([m])=>savedRollupMonths.add(m));
+    }catch(_){ /* admin workflow remains usable; public views keep their last safe snapshot */ }
+    finally{publishing=false;}
+  },700);
+}
+
 function applyRole(){
   const u=auth.currentUser; if(!u) return;
   const was=manager;
@@ -1592,8 +1695,9 @@ onAuthStateChanged(auth,user=>{
       $("#nav").querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
       $("#nav").querySelector('[data-v="add"]').setAttribute("aria-current","page");
     }
-    if(!unsub)unsub=onSnapshot(query(COL,orderBy("date","desc")),snap=>{
+    if(!unsub)unsub=onSnapshot(query(COL,orderBy("date","desc")),{includeMetadataChanges:true},snap=>{
       items=snap.docs.map(d=>({id:d.id,...d.data()}));customerDataReady=true;renderAll();
+      if(snap.metadata?.fromCache===false && snap.metadata?.hasPendingWrites===false)publishPublicRollups(user.uid,items);
     },err=>{
       if(err.code==="permission-denied"){toast("ບັນຊີນີ້ຖືກປິດການໃຊ້ງານ");signOut(auth);}
       else toast("ໂຫຼດຂໍ້ມູນບໍ່ໄດ້: "+err.code);

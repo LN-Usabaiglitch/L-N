@@ -111,7 +111,11 @@
 <style>
 #app[data-ln-mode="public"] .ln-owner-only,
 #app[data-ln-mode="owner"] .ln-public-only { display:none!important; }
-#app[data-ln-mode="public"] #v-add.view.on { display:block; }
+#app[data-ln-mode="public"] :is(#v-add,#v-list,#v-sum).view.on { display:block; }
+#app[data-ln-mode="public"] :is(#v-list,#v-sum) > :not(.ln-public-only) { display:none!important; }
+#app[data-ln-mode="public"] :is(#lnPublicIntake,#lnMaskedList,#lnPublicSummary) { width:100%;max-width:780px;margin:0 auto; }
+#lnMaskedPager { margin-top:12px;align-items:center;justify-content:space-between; }
+#lnMaskedPager[hidden] { display:none; }
 #app[data-ln-mode="public"] #lnPublicIntake { width:100%; max-width:780px; margin:0 auto; }
 #app[data-ln-mode="public"] #lnOpenOwner { white-space:normal; min-height:44px; line-height:1.25; }
 #lnPublicFeedback:empty { display:none; }
@@ -184,8 +188,8 @@
   <aside class="sidebar">
     <nav class="sidenav" id="nav">
       <button data-v="add" aria-current="page">ບັນທຶກ</button>
-      <button class="ln-owner-only" data-v="list">ລາຍຊື່</button>
-      <button class="ln-owner-only" data-v="sum" id="navSum">ສະຫຼຸບ</button>
+      <button data-v="list">ລາຍຊື່</button>
+      <button data-v="sum" id="navSum">ສະຫຼຸບ</button>
       <button class="ln-owner-only" data-v="admin" id="navAdmin">ຜູ້ດູແລ</button>
     </nav>
     <div class="sidefoot">
@@ -272,6 +276,17 @@
         <select class="input" id="l-status"></select>
       </div>
       <div class="card"><div id="list"></div></div>
+      <div id="lnMaskedList" class="card ln-public-only">
+        <p class="eyebrow">ລາຍຊື່ລູກຄ້າ</p>
+        <p class="hint">ສະແດງລາຍການແບບບໍ່ລະບຸຊື່ ຫຼື ເບີໂທ</p>
+        <label class="f"><span>ເດືອນ</span><select class="input" id="lnMaskedMonth"></select></label>
+        <div id="lnMaskedRows" aria-live="polite"></div>
+        <div class="row" id="lnMaskedPager">
+          <button class="btn ghost sm" id="lnMaskedPrev" type="button">ກ່ອນໜ້າ</button>
+          <span id="lnMaskedPage" aria-live="polite"></span>
+          <button class="btn ghost sm" id="lnMaskedNext" type="button">ຕໍ່ໄປ</button>
+        </div>
+      </div>
     </section>
 
     <section class="view" id="v-sum">
@@ -335,6 +350,16 @@
         <div class="card"><p class="eyebrow">ໂຄງການທີ່ສົນໃຈ</p><div id="d-proj"></div></div>
         <div class="card srccard"><p class="eyebrow">ເຫັນໂຄສະນາຈາກໃສ</p><div id="d-source"></div></div>
         <div class="card span3"><p class="eyebrow">ລາຍຊື່ລູກຄ້າ</p><div id="d-list"></div></div>
+      </div>
+      <div id="lnPublicSummary" class="card ln-public-only">
+        <p class="eyebrow">ສະຫຼຸບລູກຄ້າ</p>
+        <label class="f"><span>ເດືອນ</span><select class="input" id="lnPublicSummaryMonth"></select></label>
+        <div class="tstats" aria-live="polite">
+          <div><b class="num" id="lnSumTotal">—</b><span>ລູກຄ້າທັງໝົດ</span></div>
+          <div><b class="num" id="lnSumOpen">—</b><span>ສົນໃຈ / ຖາມ</span></div>
+          <div><b class="num" id="lnSumSold">—</b><span>ປິດຍອດຂາຍແລ້ວ</span></div>
+        </div>
+        <p class="hint" id="lnSumCoverage" aria-live="polite"></p>
       </div>
     </section>
 
@@ -596,6 +621,6 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>
