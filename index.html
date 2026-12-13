@@ -131,7 +131,7 @@
   #souksan-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
 </style>
 <style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
-<style>#navAdmin[hidden],#recorder[hidden]{display:none!important}</style>
+<style></style>
 </head>
 <body>
 
@@ -168,7 +168,7 @@
       <span class="pill navy">ບໍລິສັດ ຢູ່ສະບາຍ ແລນ ແອນ ເຮົາສ໌</span>
       <span class="pill white">U-SABAI LAND AND HOUSE</span>
     </div>
-    <div class="userbox"><select id="recorder" hidden aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">ຜູ້ດູແລ</button></div>
+    <div class="userbox"><span class="role">ຜູ້ບັນທຶກ · 5 ນາທີ</span><select id="recorder" aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">+ ເພີ່ມຜູ້ບັນທຶກ</button></div>
     <div class="banner hide" id="banner"></div>
   </header>
 
@@ -177,7 +177,7 @@
       <button data-v="add" aria-current="page">ບັນທຶກ</button>
       <button data-v="list">ລາຍຊື່</button>
       <button data-v="sum" id="navSum">ສະຫຼຸບ</button>
-      <button data-v="admin" id="navAdmin" hidden>ຜູ້ດູແລ</button>
+      <button data-v="admin" id="navAdmin">ຜູ້ດູແລ</button>
     </nav>
     <div class="sidefoot"><p>U-SABAI LAND AND HOUSE</p></div>
   </aside>
@@ -351,12 +351,11 @@
           <button class="btn" id="btnAddSrc">+ ເພີ່ມ</button>
         </div>
       </div>
-
       <div class="card" id="recorder-card">
         <p class="eyebrow">ເພີ່ມຜູ້ບັນທຶກ</p><div class="err" id="adminerr"></div>
-        <label class="f"><span>ຊື່ຜູ້ບັນທຶກ</span><input class="input" id="ad-name" maxlength="100" placeholder="ຊື່ ແລະ ນາມສະກຸນ"></label>
+        <label class="f"><span>ຊື່ຜູ້ບັນທຶກ</span><input class="input" id="ad-name" maxlength="60" placeholder="ຊື່ທີ່ໃຊ້ບັນທຶກ"></label>
         <button class="btn" id="btnMakeStaff">+ ເພີ່ມຊື່</button>
-        <p class="hint">ຊື່ທີ່ເລືອກເປັນຊື່ທີ່ຜູ້ໃຊ້ລະບຸເອງ, ບໍ່ແມ່ນບັນຊີຢືນຢັນຕົວຕົນ.</p>
+        <p class="hint">ຊື່ນີ້ສະແດງໃຫ້ຄົນເປີດເວັບເຫັນ; ສາມາດໃຊ້ຊື່ຫຼິ້ນ ແລະ ບໍ່ຕ້ອງກອກເບີໂທ ຫຼື ອີເມວ.</p>
       </div><div class="card span2"><p class="eyebrow">ລາຍຊື່ຜູ້ບັນທຶກ</p><div id="stafflist"></div></div>
     </section>
   </main>
@@ -434,6 +433,7 @@
   <p class="hint">ຊື່ຈະຖືກລ້າງທຸກ 5 ນາທີ ຫຼື ເມື່ອໂຫຼດໜ້າໃໝ່.</p>
   <select id="recorder-pick" class="input" aria-label="ຜູ້ບັນທຶກ"><option value="">ເລືອກຊື່</option></select>
   <div class="row" style="margin-top:14px"><button class="btn ghost" type="button" id="recorder-cancel">ຍົກເລີກ</button><button class="btn" type="button" id="recorder-confirm">ຢືນຢັນຊື່</button></div>
+<button class="btn ghost" type="button" id="lnRecorderAddFromDialog">+ ເພີ່ມຜູ້ບັນທຶກ</button>
 </dialog>
 <dialog id="souksan-install" aria-labelledby="souksan-install-title" aria-describedby="souksan-install-copy">
   <img class="si-icon" src="logo.png?v=logo4"  alt="">
@@ -547,6 +547,6 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="ln-standard.js?v=1"></script>
+<script type="module" src="ln-standard.js?v=2"></script>
 </body>
 </html>

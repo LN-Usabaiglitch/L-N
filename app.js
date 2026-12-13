@@ -1548,15 +1548,17 @@ function openOwnerIntake(){
             if(!entry.exists()||entry.data().status!=="pending")return;
             const contact=entry.data(), target=doc(COL,"intake_"+row.id);
             const duplicate=await tx.get(target);
+            const rec=contact.recorderId?await tx.get(doc(db,"ln_public_recorders",contact.recorderId)):null;
             if(!duplicate.exists()){
               const day=/^20\d{2}-\d{2}-\d{2}$/.test(contact.date||"")?contact.date:today();
-              const by=auth.currentUser.email, status=contact.customerStatus||"open";
+              const reviewer=auth.currentUser.email, recorderName=rec?.data()?.name||"";
+              const by=recorderName||reviewer, status=contact.customerStatus||"open";
               const projects=String(contact.plot||"").split("\n").map(v=>v.trim()).filter(Boolean);
               const name=contact.name||"", autoNum=name?null:nextNum();
               const history=withPlotCount({d:day,st:status,by,t:Date.now(),pj:projects},contact.quantity||0);
               tx.set(target,{name,phone:contact.phone||"",autoNum,nophone:!!contact.noPhone,status,
                 date:day,lastDate:day,projects,project:projects.join(", ")||NOPROJ,source:contact.source||"",
-                note:contact.note||"",by,deleted:false,createdAt:serverTimestamp(),history:[history]});
+                note:contact.note||"",by,reviewedBy:reviewer,recorderName,recorderId:contact.recorderId||"",deleted:false,createdAt:serverTimestamp(),history:[history]});
             }
             tx.update(row.ref,{status:"imported",reviewedAt:serverTimestamp()});
           });

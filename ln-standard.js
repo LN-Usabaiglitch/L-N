@@ -11,7 +11,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInAnonymously, setPersistence, inMemoryPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { periodData, quantityText, plotTotals, eventKind, selectedPeriodData, shareCaption } from "./ln-standard-report.js?v=1";
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch }
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = s => document.querySelector(s);
@@ -29,7 +29,40 @@ let items=[],staff=[],connected=false;
 let addStatus="open",editStatus="open",listFilter="all",addSource="",editSource="";
 const staffOf=()=>null;
 const picOf=()=>"";
-const actor=()=>""; // No staff identity is exposed or claimed by the public form.
+let recorderSelection="",recorderUntil=0,recorderVersion=0;
+const recorderChoices=()=>staff.filter(s=>s.active!==false);
+function setRecorder(id){
+  recorderSelection=recorderChoices().some(s=>s.id===id)?id:"";
+  recorderUntil=recorderSelection?Date.now()+5*60*1000:0;
+  recorderVersion++;$("#recorder").value=recorderSelection;
+}
+function currentRecorder(){
+  if(recorderSelection&&(Date.now()>=recorderUntil||!recorderChoices().some(s=>s.id===recorderSelection)))setRecorder("");
+  return recorderChoices().find(s=>s.id===recorderSelection)||null;
+}
+const actor=()=>currentRecorder()?.name||"";
+function refreshRecorderChoices(){
+  for(const id of ["#recorder","#recorder-pick"]){
+    const sel=$(id),prev=id==="#recorder"?recorderSelection:sel.value;
+    sel.replaceChildren(new Option("ເລືອກຊື່",""),...recorderChoices().map(s=>new Option(s.name,s.id)));
+    sel.value=recorderChoices().some(s=>s.id===prev)?prev:"";
+  }
+  if(recorderSelection&&!recorderChoices().some(s=>s.id===recorderSelection))setRecorder("");
+  const list=$("#stafflist");list.replaceChildren();
+  if(!recorderChoices().length)list.textContent="ຍັງບໍ່ມີຊື່ຜູ້ບັນທຶກ";
+  for(const recorder of recorderChoices()){
+    const p=document.createElement("p");p.className="item";p.textContent=recorder.name;list.append(p);
+  }
+}
+function askRecorder(){
+  refreshRecorderChoices();
+  const d=$("#recorder-dialog");if(!d.open)d.showModal();
+}
+async function publicSession(){
+  await sessionReady;const u=auth.currentUser||(await signInAnonymously(auth)).user;
+  if(!u.isAnonymous)throw Error("ກະລຸນາໂຫຼດໜ້າໃໝ່");
+  return u;
+}
 const needRecorder=()=>connected;
 let saving=false;
 
@@ -152,10 +185,16 @@ async function listAdd(kind,label){
   const L=LISTS[kind], base=L.get();
   if(!label||label.length>80||["open","sold","all",ADDNEW,OTHERKEY].includes(label))throw Error("ໃຊ້ຊື່ນີ້ບໍ່ໄດ້");
   if(base.includes(label))return false;
-  L.set([...base,label]);return true;
+  L.set([...base,label]);saveDeviceCatalog();return true;
 }
-async function listRemove(){throw Error("ສຳລັບຜູ້ດູແລ");}
-async function listWhole(){throw Error("ສຳລັບຜູ້ດູແລ");}
+async function listRemove(kind,label){ const L=LISTS[kind];L.set(L.get().filter(v=>v!==label));saveDeviceCatalog(); }
+async function listWhole(kind,list){const L=LISTS[kind];L.set(list);saveDeviceCatalog();}
+function saveDeviceCatalog(){LS.set("ln_template_catalog_v2",JSON.stringify({projects:PROJECTS,status:STATUS_LIST,source:SOURCES}));}
+function setDeviceBanner(line){$("#banner").textContent=line;$("#banner").classList.toggle("hide",!line);$("#ad-banner").value=line;syncHeaderHeight();}
+$("#btnSaveBanner").onclick=()=>{
+ const line=$("#ad-banner").value.trim().slice(0,180);
+ LS.set("ln_template_banner",line);setDeviceBanner(line);toast("ບັນທຶກໃນເຄື່ອງນີ້ແລ້ວ");
+};
 const writeErr=e=>(e&&e.code==="permission-denied")?"ບໍ່ມີສິດບັນທຶກ — ຕິດຕໍ່ຜູ້ດູແລ":("ບັນທຶກບໍ່ໄດ້: "+((e&&(e.code||e.message))||""));
 
 /* ເລືອກ “+ ເພີ່ມລາຍການໃໝ່” → ເປີດຊ່ອງພິມ; ບັນທຶກແລ້ວທຸກຄົນເຫັນ */
@@ -331,7 +370,6 @@ function connectionError(e){connected=false;$("#connection-status").textContent=
 $("#retry-connection").onclick=()=>location.reload();
 $("#nav").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.v==="admin"){location.href="management.html#owner";return;}
   $("#nav").querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
   b.setAttribute("aria-current","page");
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
@@ -413,6 +451,8 @@ function resetAddForm(){
 
 $("#btnAdd").onclick=async()=>{
   if(saving||!connected)return;
+  const recorder=currentRecorder();if(!recorder){askRecorder();return;}
+  const selectionVersion=recorderVersion;
   const noPhone=$("#a-nophone").checked;
   const phone=noPhone?"":digitsOf($("#a-phone").value);
   const name=$("#a-name").value.trim();
@@ -432,17 +472,16 @@ $("#btnAdd").onclick=async()=>{
       (qty>0&&(!kind||projects.length>1)))throw Error("ກວດຈຳນວນຕອນ ແລະ ເລືອກ 1 ໂຄງການ");
     if(name.length>100||plot.length>80||note.length>300||addStatus.length>80||addSource.length>80)
       throw Error("ຂໍ້ຄວາມຍາວເກີນໄປ");
-    await sessionReady;
-    const u=auth.currentUser||(await signInAnonymously(auth)).user;
-    if(!u.isAnonymous)throw Error("ກະລຸນາໂຫຼດໜ້າໃໝ່");
+    const u=await publicSession();
+    if(selectionVersion!==recorderVersion||currentRecorder()?.id!==recorder.id)throw Error("ກະລຸນາເລືອກຜູ້ບັນທຶກໃໝ່");
     const docRef=doc(collection(db,"ln_intake"));
     const batch=writeBatch(db);
     batch.set(docRef,{name,phone,plot,note,uid:u.uid,createdAt:serverTimestamp(),status:"pending",
-      noPhone,date,customerStatus:addStatus||"open",source:addSource,quantity:qty,quantityKind:qty>0?kind:""});
+      noPhone,date,customerStatus:addStatus||"open",source:addSource,quantity:qty,quantityKind:qty>0?kind:"",recorderId:recorder.id});
     batch.set(doc(db,"ln_intake_rate",u.uid),{lastId:docRef.id,at:serverTimestamp()});
     await batch.commit();
     resetAddForm();
-    toast("ບັນທຶກແລ້ວ ✓ · ລໍຖ້າກວດຂໍ້ມູນ");
+    toast("ບັນທຶກແລ້ວ ✓ · ຜູ້ບັນທຶກ: "+recorder.name);
   }catch(e){toast(e.code==="permission-denied"?"ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່":writeErr(e));}
   finally{saving=false;btn.disabled=false;}
 };
@@ -1158,6 +1197,7 @@ function afterListChange(){
 }
 
 Object.entries(ADMIN_LISTS).forEach(([kind,A])=>{
+  if(!$(A.btn)||!$(A.input)||!$(A.box))return;
   const add=async()=>{
     const v=$(A.input).value.trim().replace(/\s+/g," ");
     if(!v){ toast("ພິມຊື່"+A.what+"ກ່ອນ"); $(A.input).focus(); return; }
@@ -1194,7 +1234,40 @@ Object.entries(ADMIN_LISTS).forEach(([kind,A])=>{
   });
 });
 
-$("#manage-recorders").onclick=()=>{location.href="management.html#owner";};
+$("#recorder").onchange=e=>setRecorder(e.target.value);
+$("#recorder-cancel").onclick=()=>$("#recorder-dialog").close();
+$("#recorder-confirm").onclick=()=>{
+  setRecorder($("#recorder-pick").value);if(!currentRecorder()){toast("ກະລຸນາເລືອກຊື່");return;}
+  $("#recorder-dialog").close();
+};
+function openRecorders(){
+  if($("#recorder-dialog").open)$("#recorder-dialog").close();
+  $("#navAdmin").click();$("#ad-name").focus();
+}
+$("#manage-recorders").onclick=openRecorders;
+$("#lnRecorderAddFromDialog").onclick=openRecorders;
+$("#btnMakeStaff").onclick=async()=>{
+  const field=$("#ad-name"),btn=$("#btnMakeStaff");
+  const name=field.value.trim().replace(/\s+/g," ");
+  if(name.length<2||name.length>60||/[0-9@<>\u0000-\u001f]/.test(name)){toast("ໃສ່ຊື່ຜູ້ບັນທຶກເທົ່ານັ້ນ");return;}
+  const already=recorderChoices().find(s=>s.name.toLowerCase()===name.toLowerCase());
+  if(already){setRecorder(already.id);$("#nav button[data-v=add]").click();return;}
+  btn.disabled=true;
+  try{
+    await publicSession();
+    const r=await addDoc(collection(db,"ln_public_recorders"),{name,active:true});
+    if(!staff.some(v=>v.id===r.id))staff.push({id:r.id,name,active:true});
+    refreshRecorderChoices();setRecorder(r.id);field.value="";
+    toast("ເພີ່ມຊື່ຜູ້ບັນທຶກແລ້ວ ✓");$("#nav button[data-v=add]").click();
+  }catch(e){toast(writeErr(e));}finally{btn.disabled=false;}
+};
+setInterval(currentRecorder,1000);
+onSnapshot(collection(db,"ln_public_recorders"), snap=>{
+ staff=snap.docs.map(r=>({id:r.id,name:r.data().name,active:r.data().active}))
+  .filter(s=>typeof s.name==="string"&&s.name).sort((a,b)=>a.name.localeCompare(b.name));
+ refreshRecorderChoices();
+},()=>{});
+
 const dayKey=/^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 const validDay=v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=10000)&&v[1]+v[2]<=v[0];
 function projectDayRows(days){
@@ -1212,6 +1285,14 @@ function projectDayRows(days){
  return enriched;
 }
 STATUS_LIST=[...STATUS_LIST,"ຈອງ","ສະຖານະອື່ນ"];
+try{
+ const own=JSON.parse(LS.get("ln_template_catalog_v2")||"{}");
+ const sane=x=>Array.isArray(x)?x.filter(v=>typeof v==="string"&&v.length&&v.length<=80).slice(0,100):null;
+ PROJECTS=sane(own.projects)||PROJECTS;
+ const st=sane(own.status);if(st?.length)STATUS_LIST=st;
+ SOURCES=sane(own.source)||SOURCES;
+}catch(_){}
+setDeviceBanner(LS.get("ln_template_banner")||"");
 function renderMaskedMonth(days){items=projectDayRows(days).map(x=>{
  if(x.status==="masked-other"){x.status="ສະຖານະອື່ນ";x.history[0].st=x.status;}return x;
 });afterListChange();renderAll();}
