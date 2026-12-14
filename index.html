@@ -1,6 +1,78 @@
 <!DOCTYPE html>
 <html lang="lo">
 <head>
+<script id="direct-native-install">(() => {
+  const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
+  const installedText = "ຕິດຕັ້ງແລ້ວ";
+  const unavailable = "ເບຣົາເຊີນີ້ຍັງເປີດໜ້າຕິດຕັ້ງບໍ່ໄດ້";
+  let pending = null, busy = false, installed = mode.matches || navigator.standalone === true, note = "";
+  function render() {
+    const button = document.getElementById("home-install-open"), status = document.getElementById("home-install-status");
+    if (button) button.disabled = busy;
+    if (status) {
+      status.textContent = installed ? installedText : note;
+      status.hidden = !status.textContent;
+    }
+  }
+  function markInstalled() {
+    installed = true;
+    pending = null;
+    note = "";
+    render();
+  }
+  window.addEventListener("beforeinstallprompt", (event) => {
+    if (typeof event.prompt !== "function") return;
+    event.preventDefault();
+    if (mode.matches || installed) return;
+    pending = event;
+    note = "";
+    render();
+  });
+  window.addEventListener("appinstalled", markInstalled);
+  if (typeof mode.addEventListener === "function") mode.addEventListener("change", (event) => {
+    if (event.matches) markInstalled();
+  });
+  async function install() {
+    if (busy || installed) {
+      render();
+      return;
+    }
+    if (!pending && typeof navigator.install !== "function") {
+      note = unavailable;
+      render();
+      return;
+    }
+    const request = pending;
+    pending = null;
+    busy = true;
+    note = "";
+    render();
+    try {
+      if (request) {
+        const result = await request.prompt();
+        const choice = result && result.outcome ? result : await request.userChoice;
+        if (choice && choice.outcome === "accepted") markInstalled();
+        else note = "ຍັງບໍ່ໄດ້ຕິດຕັ້ງ";
+      } else {
+        await navigator.install();
+        markInstalled();
+      }
+    } catch (_) {
+      note = unavailable;
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  document.addEventListener("click", (event) => {
+    if (event.target && event.target.id === "home-install-open") install();
+  });
+  document.addEventListener("DOMContentLoaded", render);
+  const ua = navigator.userAgent || "", platform = navigator.userAgentData && navigator.userAgentData.platform;
+  if ((/Android/i.test(ua) || /Android/i.test(platform || "")) && "serviceWorker" in navigator) navigator.serviceWorker.register("./install-sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
+  });
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C4620E">
@@ -132,12 +204,12 @@
 </style>
 <style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
 <style>  #home-install-entry[hidden]{display:none!important}
-  #home-install-entry{display:flex;justify-content:flex-end;padding:9px 0 4px;margin:12px 0 0}
+  #home-install-entry{display:flex;justify-content:flex-start}
   #home-install-open{min-height:40px;font:inherit;font-weight:700;font-size:13px;border:1px solid #d7e1f4;border-radius:10px;padding:6px 11px;color:#172949;background:#f4f7fe;cursor:pointer}
-  #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
+  #home-install-status{margin:8px 0 0} #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
 </style>
 <meta name="home-install-revision" content="v2-20261214">
-<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214k">
+<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214m">
 </head>
 <body>
 
@@ -323,6 +395,8 @@
     </section>
 
     <section class="view" id="v-admin">
+      <div class="card span2" id="home-install-entry"><div><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button>
+        <p class="hint" id="home-install-status" role="status" aria-live="polite" hidden></p></div></div>
       <div class="card span3">
         <p class="eyebrow">ໝາຍເຫດແຖບສີສົ້ມດ້ານເທິງ (ທຸກຄົນເຫັນ)</p>
         <textarea class="input" id="ad-banner" placeholder="ເຊັ່ນ: ເດືອນນີ້ເປົ້າໝາຍ 30 ລູກຄ້າ — ຢ່າລືມບັນທຶກທຸກເບີ"></textarea>
@@ -365,7 +439,6 @@
         <p class="hint">ຊື່ນີ້ສະແດງໃຫ້ຄົນເປີດເວັບເຫັນ; ສາມາດໃຊ້ຊື່ຫຼິ້ນ ແລະ ບໍ່ຕ້ອງກອກເບີໂທ ຫຼື ອີເມວ.</p>
       </div><div class="card span2"><p class="eyebrow">ລາຍຊື່ຜູ້ບັນທຶກ</p><div id="stafflist"></div></div>
     </section>
-    <div id="home-install-entry" hidden><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button></div>
   </main>
 </div>
 
@@ -443,55 +516,7 @@
   <div class="row" style="margin-top:14px"><button class="btn ghost" type="button" id="recorder-cancel">ຍົກເລີກ</button><button class="btn" type="button" id="recorder-confirm">ຢືນຢັນຊື່</button></div>
 <button class="btn ghost" type="button" id="lnRecorderAddFromDialog">+ ເພີ່ມຜູ້ບັນທຶກ</button>
 </dialog>
-<script id="direct-native-install">(() => {
-  const ua = navigator.userAgent || "";
-  const platform = navigator.userAgentData && navigator.userAgentData.platform;
-  if (!(/Android/i.test(ua) || /Android/i.test(platform || "")) || /iPhone|iPad|iPod/i.test(ua)) return;
-  const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
-  let pending = null, busy = false, installed = mode.matches || navigator.standalone === true;
-  function markInstalled() {
-    installed = true;
-    pending = null;
-    render();
-  }
-  function render() {
-    const section = document.getElementById("home-install-entry"), button = document.getElementById("home-install-open");
-    if (section) section.hidden = !pending || installed;
-    if (button) button.disabled = busy;
-  }
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    if (mode.matches) return;
-    installed = false;
-    pending = event;
-    render();
-  });
-  window.addEventListener("appinstalled", markInstalled);
-  if (typeof mode.addEventListener === "function") mode.addEventListener("change", (event) => {
-    if (event.matches) markInstalled();
-  });
-  async function install() {
-    if (!pending || busy || installed) return;
-    const request = pending;
-    pending = null;
-    busy = true;
-    render();
-    try {
-      const result = await request.prompt();
-      const choice = result && result.outcome ? result : await request.userChoice;
-      if (choice && choice.outcome === "accepted") markInstalled();
-    } catch (_) {
-    } finally {
-      busy = false;
-      render();
-    }
-  }
-  document.getElementById("home-install-open").addEventListener("click", install);
-  render();
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./install-sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
-  });
-})();
-</script>
+
 
 <dialog id="report-text-dialog" aria-labelledby="report-text-title" style="border:0;border-radius:16px;padding:22px;width:min(90vw,480px);box-shadow:0 12px 60px #0005;color:var(--ink)">
   <h3 id="report-text-title" style="margin:0 0 10px">ຂໍ້ຄວາມລາຍງານ</h3>
@@ -518,6 +543,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261214k"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261214m"></script>
 </body>
 </html>
