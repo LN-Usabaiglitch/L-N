@@ -131,7 +131,12 @@
   #souksan-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
 </style>
 <style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
-<style></style>
+<style>  #home-install-entry[hidden]{display:none!important}
+  #home-install-entry{display:flex;justify-content:flex-end;flex:1 0 100%;order:9;padding:0;margin:0}
+  #home-install-open{min-height:40px;font:inherit;font-weight:700;font-size:13px;border:1px solid #d7e1f4;border-radius:10px;padding:6px 11px;color:#172949;background:#f4f7fe;cursor:pointer}
+  #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
+</style>
+<meta name="home-install-revision" content="v2-20261214">
 </head>
 <body>
 
@@ -170,6 +175,7 @@
     </div>
     <div class="userbox"><span class="role">ຜູ້ບັນທຶກ · 5 ນາທີ</span><select id="recorder" aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">+ ເພີ່ມຜູ້ບັນທຶກ</button></div>
     <div class="banner hide" id="banner"></div>
+    <div id="home-install-entry" hidden><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button></div>
   </header>
 
   <aside class="sidebar">
@@ -439,7 +445,7 @@
   <img class="si-icon" src="logo.png?v=logo4"  alt="">
   <h2 id="souksan-install-title">ຕິດຕັ້ງ U-SABAI ໃນໜ້າຈໍ</h2>
   <p id="souksan-install-copy">ເປີດແອັບໄດ້ໄວຈາກໄອຄອນໃນໜ້າຈໍຫຼັກ.</p>
-  <p id="souksan-install-help" class="si-help" role="status" hidden>ເປີດເມນູ ⋮ ໃນບຣາວເຊີ ແລ້ວເລືອກ “Install app” ຫຼື “Add to Home screen”.</p>
+  <p id="souksan-install-help" class="si-help" role="status" hidden>ເປີດລິ້ງນີ້ໃນ Chrome ແລ້ວກົດ ⋮ → Add to home screen → Install ຫຼື Create shortcut.</p>
   <button type="button" class="si-button si-add" id="souksan-install-add">ຕິດຕັ້ງແອັບ</button>
   <button type="button" class="si-button si-close" id="souksan-install-close">ປິດໜ້ານີ້</button>
 </dialog>
@@ -454,8 +460,10 @@
   const install = document.getElementById('souksan-install-add');
   const close = document.getElementById('souksan-install-close');
   const help = document.getElementById('souksan-install-help');
-  const lastKey = 'souksan.install.lastShown.v1';
-  const installedKey = 'souksan.install.installed.v1';
+  const entry = document.getElementById('home-install-entry');
+  const openButton = document.getElementById('home-install-open');
+  const lastKey = 'usabai-ln.install.lastShown.v2';
+  const installedKey = 'usabai-ln.install.installed.v2';
   const week = 7 * 24 * 60 * 60 * 1000;
   const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)');
   let deferredPrompt = null;
@@ -476,6 +484,7 @@
     installed = true;
     deferredPrompt = null;
     put(installedKey, 'yes');
+    entry.hidden = true;
     hide();
   };
   const suppressed = () => {
@@ -493,11 +502,18 @@
   window.addEventListener('storage', event => {
     if (event.key === installedKey && event.newValue === 'yes') markInstalled();
   });
-  if (standalone.matches) markInstalled();
+  if (standalone.matches || get(installedKey) === 'yes') markInstalled();
+  else entry.hidden = false;
   if (typeof standalone.addEventListener === 'function') {
     standalone.addEventListener('change', event => { if (event.matches) markInstalled(); });
   }
 
+  openButton.addEventListener('click', () => {
+    if (installed || standalone.matches || dialog.open) return;
+    help.hidden = true;
+    try { dialog.showModal(); shown = true; put(lastKey, String(Date.now())); } catch (_) {}
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./install-sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
   close.addEventListener('click', hide);
   install.addEventListener('click', async () => {
     if (!deferredPrompt) { help.hidden = false; return; }
