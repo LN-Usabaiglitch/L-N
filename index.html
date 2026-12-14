@@ -209,6 +209,26 @@
   #home-install-status{margin:8px 0 0} #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
 </style>
 <meta name="home-install-revision" content="v2-20261214">
+<style id="desktop-workspace">
+@media screen and (min-width:1024px){
+ #app>main{width:100%;max-width:none;min-width:0;padding:clamp(20px,2.15vw,42px);min-height:calc(100vh - var(--hh,86px))}
+ #app>.sidebar .sidenav button{min-height:46px}
+ #app>.sidebar .sidenav button:focus-visible{outline:2px solid #f4bf78;outline-offset:-3px}
+ #app main .view.on{gap:clamp(16px,1.5vw,28px)}
+ #app main .view.on#v-add{grid-template-columns:minmax(0,1.4fr) minmax(285px,1fr);align-items:start}
+ #app main .view.on#v-add>#sidecard{grid-column:2;align-self:start}
+ #app main .view.on#v-add>div.card textarea{min-height:104px;resize:vertical}
+ #app main .view.on#v-list{grid-template-columns:minmax(245px,1fr) minmax(0,2.6fr);grid-template-rows:auto 1fr}
+ #app main .view.on#v-list > :nth-child(1){grid-column:1;grid-row:1}
+ #app main .view.on#v-list > :nth-child(2){grid-column:1;grid-row:2;align-self:start}
+ #app main .view.on#v-list > :nth-child(3){grid-column:2;grid-row:1/-1;min-height:280px;min-width:0;align-self:start}
+ #app main .view.on>.card,#app main .sumpane>.card{border-radius:16px;box-shadow:0 4px 18px rgba(23,43,78,.06)}
+ #app main .view.on .card{min-width:0}
+ #app main #list .item:hover,#app main #todaylist .item:hover{background:var(--line-2)}
+ #app main .sumpane:not(.hide){gap:clamp(16px,1.5vw,28px)}
+ #app main .view.on#v-sum .sumtabs{width:min(100%,540px);max-width:none}
+}
+</style>
 <script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214m">
 </head>
 <body>
