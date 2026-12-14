@@ -132,11 +132,12 @@
 </style>
 <style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
 <style>  #home-install-entry[hidden]{display:none!important}
-  #home-install-entry{display:flex;justify-content:flex-end;flex:1 0 100%;order:9;padding:0;margin:0}
+  #home-install-entry{display:flex;justify-content:flex-end;padding:9px 0 4px;margin:12px 0 0}
   #home-install-open{min-height:40px;font:inherit;font-weight:700;font-size:13px;border:1px solid #d7e1f4;border-radius:10px;padding:6px 11px;color:#172949;background:#f4f7fe;cursor:pointer}
   #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
 </style>
 <meta name="home-install-revision" content="v2-20261214">
+<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214k">
 </head>
 <body>
 
@@ -175,7 +176,7 @@
     </div>
     <div class="userbox"><span class="role">ຜູ້ບັນທຶກ · 5 ນາທີ</span><select id="recorder" aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">+ ເພີ່ມຜູ້ບັນທຶກ</button></div>
     <div class="banner hide" id="banner"></div>
-    <div id="home-install-entry" hidden><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button></div>
+    
   </header>
 
   <aside class="sidebar">
@@ -364,6 +365,7 @@
         <p class="hint">ຊື່ນີ້ສະແດງໃຫ້ຄົນເປີດເວັບເຫັນ; ສາມາດໃຊ້ຊື່ຫຼິ້ນ ແລະ ບໍ່ຕ້ອງກອກເບີໂທ ຫຼື ອີເມວ.</p>
       </div><div class="card span2"><p class="eyebrow">ລາຍຊື່ຜູ້ບັນທຶກ</p><div id="stafflist"></div></div>
     </section>
+    <div id="home-install-entry" hidden><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button></div>
   </main>
 </div>
 
@@ -441,117 +443,53 @@
   <div class="row" style="margin-top:14px"><button class="btn ghost" type="button" id="recorder-cancel">ຍົກເລີກ</button><button class="btn" type="button" id="recorder-confirm">ຢືນຢັນຊື່</button></div>
 <button class="btn ghost" type="button" id="lnRecorderAddFromDialog">+ ເພີ່ມຜູ້ບັນທຶກ</button>
 </dialog>
-<dialog id="souksan-install" aria-labelledby="souksan-install-title" aria-describedby="souksan-install-copy">
-  <img class="si-icon" src="logo.png?v=logo4"  alt="">
-  <h2 id="souksan-install-title">ຕິດຕັ້ງ U-SABAI ໃນໜ້າຈໍ</h2>
-  <p id="souksan-install-copy">ເປີດແອັບໄດ້ໄວຈາກໄອຄອນໃນໜ້າຈໍຫຼັກ.</p>
-  <p id="souksan-install-help" class="si-help" role="status" hidden>ເປີດລິ້ງນີ້ໃນ Chrome ແລ້ວກົດ ⋮ → Add to home screen → Install ຫຼື Create shortcut.</p>
-  <button type="button" class="si-button si-add" id="souksan-install-add">ຕິດຕັ້ງແອັບ</button>
-  <button type="button" class="si-button si-close" id="souksan-install-close">ປິດໜ້ານີ້</button>
-</dialog>
-<script id="souksan-install-script">
-(() => {
+<script id="direct-native-install">(() => {
+  const ua = navigator.userAgent || "";
   const platform = navigator.userAgentData && navigator.userAgentData.platform;
-  const ua = navigator.userAgent || '';
-  if (/iPhone|iPad|iPod/i.test(ua) || !(/Android/i.test(platform || '') || /Android/i.test(ua))) return;
-
-  const dialog = document.getElementById('souksan-install');
-  if (typeof dialog.showModal !== 'function') return;
-  const install = document.getElementById('souksan-install-add');
-  const close = document.getElementById('souksan-install-close');
-  const help = document.getElementById('souksan-install-help');
-  const entry = document.getElementById('home-install-entry');
-  const openButton = document.getElementById('home-install-open');
-  const lastKey = 'usabai-ln.install.lastShown.v2';
-  const installedKey = 'usabai-ln.install.installed.v2';
-  const week = 7 * 24 * 60 * 60 * 1000;
-  const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)');
-  let deferredPrompt = null;
-  let installed = false;
-  let shown = false;
-  let started = false;
-  let limit = 0;
-  let timer;
-
-  const get = key => {
-    try { return window.localStorage.getItem(key); } catch (_) { return null; }
-  };
-  const put = (key, value) => {
-    try { window.localStorage.setItem(key, value); } catch (_) {}
-  };
-  const hide = () => { if (dialog.open) dialog.close(); };
-  const markInstalled = () => {
+  if (!(/Android/i.test(ua) || /Android/i.test(platform || "")) || /iPhone|iPad|iPod/i.test(ua)) return;
+  const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
+  let pending = null, busy = false, installed = mode.matches || navigator.standalone === true;
+  function markInstalled() {
     installed = true;
-    deferredPrompt = null;
-    put(installedKey, 'yes');
-    entry.hidden = true;
-    hide();
-  };
-  const suppressed = () => {
-    if (installed || standalone.matches || get(installedKey) === 'yes') return true;
-    const last = Number(get(lastKey) || 0);
-    return last > 0 && Math.max(0, Date.now() - last) < week;
-  };
-
-  // Browsers require a user gesture for their actual install prompt.
-  window.addEventListener('beforeinstallprompt', event => {
+    pending = null;
+    render();
+  }
+  function render() {
+    const section = document.getElementById("home-install-entry"), button = document.getElementById("home-install-open");
+    if (section) section.hidden = !pending || installed;
+    if (button) button.disabled = busy;
+  }
+  window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
-    deferredPrompt = event;
+    if (mode.matches) return;
+    installed = false;
+    pending = event;
+    render();
   });
-  window.addEventListener('appinstalled', markInstalled);
-  window.addEventListener('storage', event => {
-    if (event.key === installedKey && event.newValue === 'yes') markInstalled();
+  window.addEventListener("appinstalled", markInstalled);
+  if (typeof mode.addEventListener === "function") mode.addEventListener("change", (event) => {
+    if (event.matches) markInstalled();
   });
-  if (standalone.matches || get(installedKey) === 'yes') markInstalled();
-  else entry.hidden = false;
-  if (typeof standalone.addEventListener === 'function') {
-    standalone.addEventListener('change', event => { if (event.matches) markInstalled(); });
-  }
-
-  openButton.addEventListener('click', () => {
-    if (installed || standalone.matches || dialog.open) return;
-    help.hidden = true;
-    try { dialog.showModal(); shown = true; put(lastKey, String(Date.now())); } catch (_) {}
-  });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./install-sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
-  close.addEventListener('click', hide);
-  install.addEventListener('click', async () => {
-    if (!deferredPrompt) { help.hidden = false; return; }
-    const prompt = deferredPrompt;
-    deferredPrompt = null;
-    install.disabled = true;
+  async function install() {
+    if (!pending || busy || installed) return;
+    const request = pending;
+    pending = null;
+    busy = true;
+    render();
     try {
-      const request = prompt.prompt();
-      const result = await (request || prompt.userChoice);
-      const choice = result && result.outcome ? result : await prompt.userChoice;
-      if (choice && choice.outcome === 'accepted') markInstalled();
-      else hide();
+      const result = await request.prompt();
+      const choice = result && result.outcome ? result : await request.userChoice;
+      if (choice && choice.outcome === "accepted") markInstalled();
     } catch (_) {
-      help.hidden = false;
     } finally {
-      install.disabled = false;
+      busy = false;
+      render();
     }
-  });
-
-  function showIfEligible() {
-    clearTimeout(timer);
-    if (!started || shown || suppressed() || document.visibilityState === 'hidden') return;
-    if (document.querySelector('dialog[open], .modal.on, .sheet.on')) {
-      if (Date.now() < limit) timer = setTimeout(showIfEligible, 450);
-      return;
-    }
-    try {
-      dialog.showModal();
-      shown = true;
-      put(lastKey, String(Date.now()));
-    } catch (_) {}
   }
-  window.setTimeout(() => {
-    started = true;
-    limit = Date.now() + 10000;
-    showIfEligible();
-  }, 2150);
-  document.addEventListener('visibilitychange', showIfEligible);
+  document.getElementById("home-install-open").addEventListener("click", install);
+  render();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./install-sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
+  });
 })();
 </script>
 
@@ -563,6 +501,23 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
-<script type="module" src="ln-standard.js?v=2"></script>
+<aside id="browser-help" role="status" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:3000;margin:auto;max-width:440px;border:1px solid #dfccd2;border-radius:14px;background:white;color:#57263a;padding:12px;text-align:left;font:14px/1.5 system-ui;box-shadow:0 6px 20px #32172433"><b>ຖ້າເປີດໜ້ານີ້ບໍ່ໄດ້</b><div style="margin:3px 0 7px">ເປີດລິ້ງນີ້ໃນ Chrome ຫຼື Safari ທີ່ອັບເດດແລ້ວ.</div><a id="browser-help-chrome" href="intent://ln-usabaiglitch.github.io/L-N/#Intent;scheme=https;package=com.android.chrome;end" hidden style="display:inline-block;color:#74223c;margin-right:12px">ເປີດໃນ Chrome</a><a href="https://ln-usabaiglitch.github.io/L-N/" style="color:#74223c">ລິ້ງໂດຍກົງ</a> <button type="button" id="browser-help-close" style="float:right;background:#fff;border:1px solid #d7bcc6;border-radius:6px">ປິດ</button></aside>
+ <noscript><div style="padding:14px"><a href="https://ln-usabaiglitch.github.io/L-N/">ເປີດໃນ Chrome ຫຼື Safari</a></div></noscript>
+ <script id="browser-compat-help">
+ (function(){
+  var box=document.getElementById('browser-help'),closed=false;
+  var chrome=document.getElementById('browser-help-chrome');
+  if(/Android/i.test(navigator.userAgent||''))chrome.hidden=false;
+  function inUse(id){var e=document.getElementById(id);return !!(e&&!e.classList.contains('hide')&&window.getComputedStyle(e).display!=='none');}
+  function show(){if(!closed&&!inUse('app')&&!inUse('login'))box.hidden=false;}
+  document.getElementById('browser-help-close').onclick=function(){closed=true;box.hidden=true;};
+  window.addEventListener('error',function(e){if(e.error&&e.error.name==='SyntaxError'||e.target&&e.target.id==='compat-entry')show();},true);
+  window.setTimeout(show,11000);
+  if(typeof MutationObserver==='function'){var observer=new MutationObserver(function(){if(inUse('app')||inUse('login'))box.hidden=true;});
+    ['app','login'].forEach(function(id){var e=document.getElementById(id);if(e)observer.observe(e,{attributes:true,attributeFilter:['style','class']});});
+  }
+ })();
+ </script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261214k"></script>
 </body>
 </html>
