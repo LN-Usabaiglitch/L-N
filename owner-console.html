@@ -621,6 +621,15 @@
     <button class="btn ghost" type="button" id="report-text-close">ປິດ</button>
   </div>
 </dialog>
+<script type="module">
+if(new URLSearchParams(location.search).get("return")==="team"){
+ const box=document.querySelector(".userbox.ln-owner-only");
+ if(box){
+   const a=document.createElement("a");a.className="linkbtn";a.href="./?view=team";
+   a.textContent="ເບິ່ງສະຫຼຸບ L‑N";box.prepend(a);
+ }
+}
+</script>
 <script type="module" src="app.js?v=27-admin"></script>
 </body>
 </html>

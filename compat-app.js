@@ -1,7 +1,8 @@
+import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=1";
 // ln-standard.js
-import { FIREBASE_CONFIG } from "./config.js?v=2";
+import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ln-standard-report.js?v=1
 function eventKind(st) {
@@ -40,7 +41,7 @@ function periodData(items2, timeline2, from, to, project, projOf2, who2, noProje
     const h = timeline2(it), e = events(h).filter((x) => includesDate(x.d) && (!project || (project === noProject ? !(Array.isArray(x.pj) ? x.pj : projOf2(it)).length : (Array.isArray(x.pj) ? x.pj : projOf2(it)).includes(project))));
     if (!e.length) continue;
     const last = e[e.length - 1], totals2 = sum(e), first = ((_a = h[0]) == null ? void 0 : _a.d) || it.date, fresh2 = includesDate(first);
-    const row = { ...it, status: last.st || "open", _by: last.by || it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
+    const row = { ...it, source: typeof last.source === "string" ? last.source : it.source, status: last.st || "open", _by: last.by || it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
     if (Array.isArray(last.pj)) row.projects = last.pj;
     all.push(row);
     for (const a of e) {
@@ -55,7 +56,7 @@ function periodData(items2, timeline2, from, to, project, projOf2, who2, noProje
     }
   }
   all.sort((a, b) => Number(b._new) - Number(a._new) || a._reportDate.localeCompare(b._reportDate));
-  const fresh = all.filter((r) => r._new), upd = all.filter((r) => !r._new), totals = sum(activity);
+  const fresh = all.filter((r) => !r.masked && r._new), upd = all.filter((r) => !r.masked && !r._new), totals = sum(activity);
   const users = [...by.values()].map((u) => ({ em: u.em, name: u.name, n: u.ids.size, sold: u.soldIds.size, soldPlots: u.soldPlots, reservedPlots: u.reservedPlots })).sort((a, b) => b.n - a.n);
   return { all, fresh, upd, users, byOf, ...totals, sold: all.filter((r) => r._plots.soldPlots > 0 || r._plots.unknown).length, nop: all.filter((i) => i.nophone || !String(i.phone || "").replace(/\D/g, "")).length };
 }
@@ -70,7 +71,7 @@ function shareCaption(period, total) {
 }
 
 // ln-standard.js
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -350,10 +351,7 @@ var toast = (m) => {
   t.classList.add("on");
   setTimeout(() => t.classList.remove("on"), 2200);
 };
-var today = () => {
-  const d = /* @__PURE__ */ new Date();
-  return "".concat(d.getFullYear(), "-").concat(String(d.getMonth() + 1).padStart(2, "0"), "-").concat(String(d.getDate()).padStart(2, "0"));
-};
+var today = () => localDay();
 var alive = () => items.filter((i) => !i.deleted);
 var labelOf = (it) => it.name && it.name.trim() ? it.name.trim() : "A" + (it.autoNum || "?");
 var isAuto = (it) => !(it.name && it.name.trim());
@@ -637,6 +635,7 @@ $("#m-month").addEventListener("change", renderList);
 function matches(it, q) {
   if (!q) return true;
   const d = q.replace(/\D/g, "");
+  if (!it.masked && d && digitsOf(it.phone).includes(d)) return true;
   return labelOf(it).toLowerCase().includes(q.toLowerCase());
 }
 function renderList() {
@@ -649,7 +648,14 @@ function renderList() {
     const cls = it.deleted ? "gone" : statusClass(it.status || "open");
     const tl = timeline(it), ht = it.deleted ? "" : histText(it);
     const proj = (projText(it) ? " · ".concat(esc(projText(it))) : "") + (it.source ? " · ຈາກ ".concat(esc(it.source)) : "");
-    return '<button class="item '.concat(it.deleted ? "gone" : "", '" data-id="').concat(it.id, '">\n      ').concat(tagHTML(it.by, cls), '\n      <span class="meta"><span class="nm">ຊື່ລູກຄ້າ: ').concat(esc(lb)).concat(tl.length > 1 && !it.deleted ? ' <i class="stbadge visits">ມາ '.concat(tl.length, " ຄັ້ງ</i>") : "", '</span>\n        <span class="ph num">ເບີ —</span>\n        ').concat(it.deleted ? '<span class="sub warn">ລຶບໂດຍ '.concat(esc(who(it.deletedBy)), "</span>") : '<span class="sub">ບໍ່ສະແດງຊື່ ຫຼື ເບີໂທ'.concat(proj, '</span><span class="sub">').concat(esc(quantityText(plotTotals(timeline(it)))), "</span>"), "\n        ").concat(ht ? '<span class="sub hist">ປະຫວັດ: '.concat(esc(ht), "</span>") : "", '\n      </span><span class="dt num">').concat(esc(it.date || ""), "</span></button>");
+    return `<button class="item ${it.deleted?"gone":""}" data-id="${esc(it.id)}">
+      ${tagHTML(it.by,cls)}
+      <span class="meta"><span class="nm">ຊື່ລູກຄ້າ: ${esc(lb)}${tl.length>1&&!it.deleted?` <i class="stbadge visits">ມາ ${tl.length} ຄັ້ງ</i>`:""}</span>
+      <span class="ph num">ເບີ ${esc(it.masked?"—":fmtPhone(it.phone))}</span>
+      <span class="sub">${it.masked?'ບໍ່ສະແດງຊື່ ຫຼື ເບີໂທ':esc(statusLabel(it.status))}${proj}</span>
+      <span class="sub">${esc(quantityText(plotTotals(tl)))}</span>
+      ${ht?`<span class="sub hist">ປະຫວັດ: ${esc(ht)}</span>`:""}
+      </span><span class="dt num">${esc(it.date||"")}</span></button>`;
   }).join("") : '<div class="empty">'.concat(q ? "ບໍ່ພົບລະຫັດນີ້" : "ຍັງບໍ່ມີລາຍການ", "</div>");
 }
 document.addEventListener("click", (e) => {
@@ -664,7 +670,7 @@ function openRec(id) {
   $("#viewOnly").classList.remove("hide");
   $("#editForm").classList.add("hide");
   $("#sheet").classList.add("on");
-  $("#roBox").textContent = it.date + " · " + statusLabel(it.status);
+  $("#roBox").textContent = [it.date, statusLabel(it.status), ...(!it.masked ? [fmtPhone(it.phone), projText(it), it.source, it.note] : [])].filter(Boolean).join(" · ");
 }
 $("#btnCloseRo").onclick = () => $("#sheet").classList.remove("on");
 $("#sheet").addEventListener("click", (e) => {
@@ -738,7 +744,7 @@ function custRow(it, opt) {
   const sub = ["(".concat(esc(who(by)), ")"), esc(quantityText(it._plots || plotTotals(timeline(it)))), projText(it) ? esc(projText(it)) : "", it.source ? "ຈາກ " + esc(it.source) : ""].filter(Boolean).join(" · ");
   const tl = timeline(it), ht = histText(it);
   const oldLine = opt.old ? '<span class="sub hist">ລູກຄ້າເກົ່າ ຈາກວັນທີ '.concat(esc(opt.old.first), " · ມາຄັ້ງທີ ").concat(opt.old.visit).concat(ht ? " — " + esc(ht) : "", "</span>") : ht ? '<span class="sub hist">ປະຫວັດ: '.concat(esc(ht), "</span>") : "";
-  return '<button class="item" data-id="'.concat(it.id, '">\n      ').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta">\n        <span class="nm">').concat(esc(labelOf(it)), ' <i class="stbadge" style="background:').concat(statusColor(st), '">').concat(esc(statusLabel(st)), "</i>").concat(opt.old ? ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>' : tl.length > 1 ? ' <i class="stbadge visits">ມາ '.concat(tl.length, " ຄັ້ງ</i>") : "", '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(sub, "</span>\n        ").concat(oldLine, "\n      </span>\n      ").concat(opt.noDate ? "" : '<span class="dt num">'.concat(esc(it._reportDate || it.date || ""), "</span>"), "</button>");
+  return '<button class="item" data-id="'.concat(esc(it.id), '">\n      ').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta">\n        <span class="nm">').concat(esc(labelOf(it)), ' <i class="stbadge" style="background:').concat(statusColor(st), '">').concat(esc(statusLabel(st)), "</i>").concat(opt.old ? ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>' : tl.length > 1 ? ' <i class="stbadge visits">ມາ '.concat(tl.length, " ຄັ້ງ</i>") : "", '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(sub, "</span>\n        ").concat(oldLine, "\n      </span>\n      ").concat(opt.noDate ? "" : '<span class="dt num">'.concat(esc(it._reportDate || it.date || ""), "</span>"), "</button>");
 }
 function monthScope() {
   const mk = $("#s-month").value || "all", pj = $("#s-project").value || "all";
@@ -750,6 +756,7 @@ function monthScope() {
   return { ...D, mk, pj, from, to, valid, rows: D.all, open: D.all.filter((r) => r.status === "open").length, period: mk === "all" ? "ທຸກເດືອນ" : mk === "range" ? from + " — " + to : "ເດືອນ " + mk };
 }
 function showSales(sel, D) {
+  if (D.all?.some(x=>x.masked)) { $(sel).textContent=""; return; }
   const u = D.unknown ? '<p class="hint">ຂໍ້ມູນເກົ່າ: '.concat(D.unknown, " ເຫດການຂາຍບໍ່ມີຈຳນວນຕອນ — ບໍ່ນຳມາລວມ</p>") : "";
   $(sel).innerHTML = '<div class="stats"><div class="stat sold"><b class="num">'.concat(D.soldPlots, '</b><span>ຕອນຂາຍໄດ້ (ສັນຍາ)</span></div><div class="stat open"><b class="num">').concat(D.reservedPlots, "</b><span>ຕອນຈອງ</span></div></div>").concat(u);
 }
@@ -809,23 +816,26 @@ function drawDatePicker() {
   $("#d-selected").innerHTML = chosenDates().map((d) => '<button type="button" class="date-chip" data-remove-date="'.concat(d, '">').concat(d, " ×</button>")).join("") || "ກະລຸນາເລືອກວັນທີ";
 }
 function renderDaily() {
-  queueMicrotask(syncReceivedToday);
   if (!dateInput.value) dateInput.value = today();
   drawDatePicker();
   const D = chosenData();
   showSales("#d-sales", D);
-  paintDailyTotal(D);
+  const classified = teamReady || !D.all.length;
+  $("#d-total").innerHTML = nPeople(D.all.length);
+  $("#d-caption").textContent = D.all.some(x=>x.status===maskedPending)
+    ? "ລາຍການທີ່ບັນທຶກ · " + datePeriod(D)
+    : D.days.length === 1 && D.d === today() ? "ລູກຄ້າໃນມື້ນີ້" : "ລູກຄ້າ · "+datePeriod(D);
   $("#d-counts").classList.toggle("hide", !multiMode());
   $("#d-counts").innerHTML = D.counts.map((x) => "<div><span>".concat(x.date, "</span><b>").concat(x.count, " ຄົນ</b></div>")).join("");
-  $("#d-new").innerHTML = nPeople(D.fresh.length);
-  $("#d-upd").innerHTML = nPeople(D.upd.length);
-  $("#d-sold").innerHTML = nPeople(D.sold);
-  $("#d-nop").textContent = "—";
+  $("#d-new").innerHTML = classified ? nPeople(D.fresh.length) : "—";
+  $("#d-upd").innerHTML = classified ? nPeople(D.upd.length) : "—";
+  $("#d-sold").innerHTML = classified ? nPeople(D.sold) : "—";
+  $("#d-nop").innerHTML = classified ? nPeople(D.nop) : "—";
   const B = breakdowns(D.all), tot = D.all.length, none = "ບໍ່ມີຂໍ້ມູນໃນວັນທີທີ່ເລືອກ";
   $("#d-status").innerHTML = barsHTML(B.st, tot, none);
   $("#d-proj").innerHTML = barsHTML(B.pj, tot, none) + (B.multi ? MULTI_NOTE : "");
   $("#d-source").innerHTML = barsHTML(B.sr, tot, none);
-  $("#d-list").innerHTML = D.all.length ? D.all.map((it) => custRow(it, { noDate: D.days.length === 1, by: D.byOf(it), old: it._new ? null : { first: it._first, visit: it._visit } })).join("") : '<div class="empty">'.concat(none, "</div>");
+  $("#d-list").innerHTML = D.all.length ? D.all.map((it) => custRow(it, { noDate: D.days.length === 1, by: D.byOf(it), old: it.masked || it._new ? null : { first: it._first, visit: it._visit } })).join("") : '<div class="empty">'.concat(none, "</div>");
   $("#btnDayPdf").disabled = $("#btnDayImg").disabled = $("#btnDayText").disabled = !D.days.length;
 }
 function shiftDate(n) {
@@ -886,15 +896,15 @@ function renderToday() {
   const t = today(), mk = t.slice(0, 7), a = alive();
   const D = dayData(t);
   const mon = a.filter((i) => timeline(i).some((e) => (e.d || "").startsWith(mk)));
-  $("#t-today").innerHTML = nPeople(t === shownIntakeToday && intakeTodayTotal !== null ? intakeTodayTotal : D.all.length);
+  $("#t-today").innerHTML = nPeople(D.all.length);
   $("#t-month").innerHTML = nPeople(mon.length);
   $("#t-sold").textContent = periodData(a, timeline, mk + "-01", mk + "-31", null, projOf, who, NOPROJ).soldPlots + " ຕອນ";
   const ts = (i) => i.createdAt === null || i.updatedAt === null ? 9e15 : Math.max(i.updatedAt && i.updatedAt.seconds || 0, i.createdAt && i.createdAt.seconds || 0);
   const latest = D.all.slice().sort((x, y) => ts(y) - ts(x)).slice(0, 8);
   $("#todaylist").innerHTML = latest.length ? latest.map((it) => {
     const st = it.status || "open", by = it._by || it.by;
-    return '<button class="item" data-id="'.concat(it.id, '">').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta"><span class="nm">').concat(esc(labelOf(it))).concat(it._new ? "" : ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>', '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(esc(statusLabel(st)), " · ").concat(esc(who(by))).concat(it._new ? "" : " · ຈາກວັນທີ " + esc(it._first), "</span></span></button>");
-  }).join("") + (D.all.length > latest.length ? '<p class="hint" style="text-align:center">ແລະ ອີກ '.concat(D.all.length - latest.length, " ຄົນ — ເບິ່ງທັງໝົດໃນ “ສະຫຼຸບລາຍວັນ”</p>") : "") : '<div class="empty">' + (shownIntakeToday === t && intakeTodayTotal > 0 ? 'ເບິ່ງຍອດທີ່ບັນທຶກໃນ “ສະຫຼຸບລາຍວັນ”' : 'ມື້ນີ້ຍັງບໍ່ມີການບັນທຶກ') + '</div>';
+    return '<button class="item" data-id="'.concat(esc(it.id), '">').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta"><span class="nm">').concat(esc(labelOf(it))).concat(it._new ? "" : ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>', '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(esc(statusLabel(st)), " · ").concat(esc(who(by))).concat(it._new ? "" : " · ຈາກວັນທີ " + esc(it._first), "</span></span></button>");
+  }).join("") + (D.all.length > latest.length ? '<p class="hint" style="text-align:center">ແລະ ອີກ '.concat(D.all.length - latest.length, " ຄົນ — ເບິ່ງທັງໝົດໃນ “ສະຫຼຸບລາຍວັນ”</p>") : "") : '<div class="empty">' + "ມື້ນີ້ຍັງບໍ່ມີການບັນທຶກ" + '</div>';
 }
 var renderAll = () => {
   fillMonths("#m-month");
@@ -1001,16 +1011,16 @@ function reportData(kind) {
       kind: D.days.length === 1 ? kind : "multi",
       title: "ລາຍງານລູກຄ້າປະຈຳວັນ",
       period: datePeriod(D),
-      sub: "",
+      sub: teamReady ? "" : "ລາຍງານສາທາລະນະ · ບໍ່ສະແດງຊື່ ແລະເບີໂທ",
       file: "U-SABAI-daily-" + D.d + (D.days.length > 1 ? "-" + D.days.length + "days" : ""),
       counts: D.counts,
       tiles: [
         ["ລູກຄ້າທັງໝົດ", D.all.length, C_NAVY],
-        ["ລູກຄ້າໃໝ່", D.fresh.length, "#2B4C7E"],
-        ["ລູກຄ້າເກົ່າກັບມາ", D.upd.length, C_MUTED],
+        ["ລູກຄ້າໃໝ່", (teamReady || !D.all.length ? D.fresh.length : "—"), "#2B4C7E"],
+        ["ລູກຄ້າເກົ່າກັບມາ", (teamReady || !D.all.length ? D.upd.length : "—"), C_MUTED],
         ["ຕອນຂາຍ", D.soldPlots, "#2E6B4C", "ຕອນ"],
         ["ຕອນຈອງ", D.reservedPlots, C_ORANGE, "ຕອນ"],
-        ["ບໍ່ມີເບີໂທ", "—", "#8A6D3B"]
+        ["ບໍ່ມີເບີໂທ", teamReady ? D.nop : "—", "#8A6D3B"]
       ],
       rows: D.all,
       B: breakdowns(D.all),
@@ -1490,6 +1500,7 @@ async function makeReport(kind, fmt) {
   const selected = actor();
   const reporter = selected ? who(selected) : "";
   const R = { ...reportData(kind), reporter };
+  const privateExport = teamReady, exportCycle=teamCycle;
   const btn = $(kind === "day" ? fmt === "pdf" ? "#btnDayPdf" : "#btnDayImg" : fmt === "pdf" ? "#btnMonPdf" : "#btnMonImg");
   const label = btn.innerHTML;
   reportBusy = true;
@@ -1499,6 +1510,7 @@ async function makeReport(kind, fmt) {
     await reportFonts();
     const logo = await reportLogo();
     const out = fmt === "pdf" ? await renderPdf(R, logo) : await renderPng(R, logo);
+    if(privateExport && (!teamReady || exportCycle!==teamCycle)){out.previews.forEach(u=>URL.revokeObjectURL(u));return;}
     const name = R.file + "." + fmt;
     let file;
     try {
@@ -1510,10 +1522,11 @@ async function makeReport(kind, fmt) {
   } catch (e) {
     console.error(e);
     toast("ສ້າງລາຍງານບໍ່ໄດ້: " + (e && e.message || e));
+  } finally {
+    reportBusy = false;
+    btn.disabled = false;
+    btn.innerHTML = label;
   }
-  reportBusy = false;
-  btn.disabled = false;
-  btn.innerHTML = label;
 }
 function clearExport() {
   if (!exState) return;
@@ -1770,33 +1783,6 @@ onSnapshot(collection(db, "ln_public_recorders"), (snap) => {
 });
 var dayKey = /^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 var validDay = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 1e4) && v[1] + v[2] <= v[0];
-function projectDayRows(days) {
-  const enriched = [];
-  for (const [date, counts] of Object.entries(days).sort(([a], [b]) => b.localeCompare(a))) {
-    if (!dayKey.test(date) || !validDay(counts)) continue;
-    const [total, open, sold] = counts;
-    for (let i = 0; i < total && enriched.length < 1e4; i++) {
-      const status = i < sold ? "sold" : i < sold + open ? "open" : "masked-other";
-      const n = enriched.length + 1;
-      enriched.push({
-        id: "mask-" + n,
-        name: "ລູກຄ້າ " + String(n).padStart(2, "0"),
-        phone: "",
-        nophone: false,
-        masked: true,
-        date,
-        lastDate: date,
-        by: "",
-        projects: [],
-        note: "",
-        source: "",
-        status,
-        history: [{ d: date, st: status, t: i }]
-      });
-    }
-  }
-  return enriched;
-}
 STATUS_LIST = [...STATUS_LIST, "ຈອງ", "ສະຖານະອື່ນ"];
 try {
   const own = JSON.parse(LS.get("ln_template_catalog_v2") || "{}");
@@ -1808,74 +1794,82 @@ try {
 } catch (_) {
 }
 setDeviceBanner(LS.get("ln_template_banner") || "");
-function renderMaskedMonth(days) {
-  items = projectDayRows(days).map((x) => {
-    if (x.status === "masked-other") {
-      x.status = "ສະຖານະອື່ນ";
-      x.history[0].st = x.status;
-    }
-    return x;
-  });
+const teamRequested = new URLSearchParams(location.search).get("view")==="team";
+let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
+let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
+const teamStatus=$("#ln-view-status"), teamLink=$("#ln-view-link");
+function showTeamStatus(status, title, href){
+  teamStatus.textContent=status;
+  teamLink.textContent=title;teamLink.href=href;
+}
+function repaintCustomers(){
+  const name=id=>staff.find(x=>x.id===id)?.name || "";
+  items=teamReady ? reconcilePrivate(realCustomers,privateReceipts,timeline,name) : combinePublic(approved,received);
   afterListChange();
   renderAll();
 }
-let stopReceived, showingReceiptDay = "", receiptTotal = null;
-let shownIntakeToday = "", intakeTodayTotal = null, unwatchIntakeToday;
-function syncIntakeTodayCard() {
-  const day = today();
-  if (day === shownIntakeToday) return;
-  if (unwatchIntakeToday) unwatchIntakeToday();
-  shownIntakeToday = day; intakeTodayTotal = null;
-  unwatchIntakeToday = onSnapshot(doc(db, "ln_public_received_daily", day), {includeMetadataChanges:true}, snap => {
-    if (day !== shownIntakeToday || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
-    const n = snap.exists() ? snap.data().total : null;
-    intakeTodayTotal = Number.isSafeInteger(n) && n >= 0 ? n : null;
-    renderToday();
-  }, () => { if (day === shownIntakeToday) { intakeTodayTotal = null; renderToday(); } });
+function openTeamDaily(){ $("#nav").querySelector('[data-v="sum"]')?.click(); setSumMode("day"); }
+function maybeTeamReady(){
+  if (!customersReady || !receiptsReady) return;
+  const wasReady=teamReady;teamReady=true;
+  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ກັບໜ້າທົ່ວໄປ", "./");
+  repaintCustomers();
+  if(!wasReady) openTeamDaily();
 }
-function paintDailyTotal(D) {
-  const day = D.days.length === 1 ? D.days[0] : "";
-  const total = day && day === showingReceiptDay && receiptTotal !== null ? receiptTotal : D.all.length;
-  $("#d-total").innerHTML = nPeople(total);
-  $("#d-caption").textContent = day && day === today() ? "ລູກຄ້າໃນມື້ນີ້" : "ລູກຄ້າ · " + datePeriod(D);
+function clearTeam(){
+  teamCycle++;
+  stopPrivate.forEach(f=>f());stopPrivate=[];
+  const wasReady=teamReady;
+  realCustomers=[];privateReceipts=[];customersReady=false;receiptsReady=false;teamReady=false;
+  if(wasReady){$("#sheet").classList.remove("on");$("#roBox").textContent=""; closeEx();
+    clearExport(); $("#exImg").removeAttribute("src"); $("#exText").value=""; if($("#report-text-dialog").open) $("#report-text-dialog").close();
+    $("#report-text-value").value=""; repaintCustomers();}
 }
-function syncReceivedToday() {
-  const day = multiMode() ? "" : (dateInput.value || today());
-  if (day === showingReceiptDay) return;
-  if (stopReceived) stopReceived();
-  showingReceiptDay = day;
-  receiptTotal = null;
-  if (!/^20\d{2}-\d{2}-\d{2}$/.test(day)) return;
-  stopReceived = onSnapshot(doc(db, "ln_public_received_daily", day), {includeMetadataChanges:true}, (snap) => {
-    if (day !== showingReceiptDay || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
-    const n = snap.exists() ? snap.data().total : null;
-    receiptTotal = Number.isSafeInteger(n) && n >= 0 ? n : null;
-    paintDailyTotal(chosenData());
-  }, () => { if (day === showingReceiptDay) { receiptTotal = null; paintDailyTotal(chosenData()); } });
+if(teamRequested){
+  const ownerApp=initializeApp(FIREBASE_CONFIG), ownerAuth=getAuth(ownerApp);
+  const privateDb=initializeFirestore(ownerApp,{localCache:memoryLocalCache()});
+  onAuthStateChanged(ownerAuth,user=>{
+    clearTeam();
+    if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
+      showTeamStatus("ລົງຊື່ດ້ວຍບັນຊີ L‑N ເພື່ອເບິ່ງຊື່ ແລະເບີໂທຈິງ", "ເຂົ້າລະບົບ L‑N", "./owner-console.html?return=team#owner");
+      return;
+    }
+    const cycle=teamCycle;
+    showTeamStatus("ກຳລັງໂຫຼດຂໍ້ມູນ L‑N…", "ກັບໜ້າທົ່ວໄປ", "./");
+    const refused=()=>{if(cycle!==teamCycle)return;clearTeam();
+      showTeamStatus("ໂຫຼດຂໍ້ມູນຈິງບໍ່ໄດ້ · ກວດບັນຊີ L‑N", "ເຂົ້າລະບົບ L‑N", "./owner-console.html?return=team#owner");};
+    const rows=snap=>snap.docs.map(x=>({...x.data(),id:x.id}));
+    stopPrivate.push(
+      onSnapshot(collection(privateDb,"customers"),{includeMetadataChanges:true},snap=>{
+        if(cycle!==teamCycle || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        realCustomers=rows(snap);customersReady=true;maybeTeamReady();
+      },refused),
+      onSnapshot(query(collection(privateDb,"ln_intake"),where("status","==","pending")),{includeMetadataChanges:true},snap=>{
+        if(cycle!==teamCycle || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        privateReceipts=rows(snap);receiptsReady=true;maybeTeamReady();
+      },refused)
+    );
+  });
+  openTeamDaily();
 }
-syncReceivedToday();
-syncIntakeTodayCard();
-setInterval(() => { syncReceivedToday(); syncIntakeTodayCard(); }, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) syncReceivedToday(); });
 connected = true;
 $("#btnAdd").disabled = false;
 showApp();
 afterListChange();
-fetch("ln-public-days.json?v=1").then((r) => {
-  if (!r.ok) throw Error("snapshot unavailable");
-  return r.json();
-}).then((seed) => {
-  renderMaskedMonth(seed);
-  onSnapshot(collection(db, "ln_public_daily"), (snap) => {
-    const all = { ...seed };
-    for (const r of snap.docs) {
-      const d = r.data();
-      if (dayKey.test(r.id)) {
-        const v = [d.total, d.open, d.sold];
-        if (validDay(v)) all[r.id] = v;
-      }
-    }
-    renderMaskedMonth(all);
-  }, () => {
-  });
-}).catch(() => toast("ໂຫຼດສະຖິຕິບໍ່ໄດ້"));
+let seed={};
+function refreshApproved(snap){
+  approved={...seed};
+  for(const r of snap?.docs || []){
+    const d=r.data(), v=[d.total,d.open,d.sold];
+    if(isDay(r.id) && validDay(v)) approved[r.id]=v;
+  }
+  if(!teamReady) repaintCustomers();
+}
+let approvedSnap;
+onSnapshot(collection(db,"ln_public_daily"),snap=>{approvedSnap=snap;refreshApproved(snap);},()=>{});
+onSnapshot(collection(db,"ln_public_received_daily"),{includeMetadataChanges:true},snap=>{
+  if(snap.metadata.hasPendingWrites || snap.metadata.fromCache)return;
+  received=Object.fromEntries(snap.docs.filter(x=>isDay(x.id)).map(x=>[x.id,x.data().total]));
+  if(!teamReady) repaintCustomers();
+},()=>{});
+fetch("ln-public-days.json?v=1").then(r=>r.ok?r.json():{}).then(x=>{seed=x;refreshApproved(approvedSnap);}).catch(()=>{});
