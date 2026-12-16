@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="lo">
 <head>
+<script>
+(function(){
+  var p=new URLSearchParams(location.search);
+  if(!["team","full"].includes(p.get("return")) && p.get("mode")!=="admin"){
+    location.replace(new URL("./?view=team&tab=list",location.href).href);
+  }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C4620E">
@@ -630,6 +638,6 @@ if(new URLSearchParams(location.search).get("return")==="team"){
  }
 }
 </script>
-<script type="module" src="app.js?v=30-reference"></script>
+<script type="module" src="app.js?v=20261216-unified"></script>
 </body>
 </html>

@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="lo">
 <head>
+<script id="ln-routing">
+(function(){
+  var src=new URL(location.href), p=src.searchParams;
+  var view=p.get("view"), tab=p.get("tab");
+  var base=new URL("./",src);
+  if(view==="team"){
+    var target=new URL("./ln-team-app.html",base);
+    if(tab==="list")target.searchParams.set("tab","list");
+    target.searchParams.set("v","20261216-unified");
+    location.replace(target.href);return;
+  }
+  if(view==="public"){base.searchParams.set("view","public");if(tab==="list")base.searchParams.set("tab","list");}
+  if(base.href!==src.href){try{history.replaceState(history.state,"",base.href);}catch(_){}}
+})();
+</script>
 <script id="direct-native-install">(() => {
   const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
   const installedText = "ຕິດຕັ້ງແລ້ວ";
@@ -332,7 +347,7 @@
     </section>
 
     <section class="view" id="v-list">
-      <p class="hint"><span id="ln-list-view-status">ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ</span> · <a id="ln-list-view-link" href="./team.html?tab=list">ເບິ່ງຊື່ ແລະເບີໂທຈິງ</a></p>
+      <p class="hint"><span id="ln-list-view-status">ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ</span> · <a id="ln-list-view-link" href="./?view=team&tab=list">ເບິ່ງຊື່ ແລະເບີໂທຈິງ</a></p>
       <div class="minibar">
         <div><b class="num" id="m-count">0</b> <span style="font-size:13.5px;color:var(--muted)">ລູກຄ້າໃນເດືອນນີ້</span></div>
         <select id="m-month" class="num"></select>
@@ -567,6 +582,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261216-reference"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261216-unified"></script>
 </body>
 </html>
