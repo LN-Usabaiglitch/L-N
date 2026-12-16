@@ -1848,15 +1848,21 @@ function openRequestedTab(){
 function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
   teamReady=true;
+  setSearchMode(true);
   showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ສະແດງແບບເຊື່ອງຂໍ້ມູນ", "./?view=public");
   repaintCustomers();
+}
+function setSearchMode(privateMode){
+  const field=$("#q");
+  const text=privateMode?"ຄົ້ນຫາຕາມຊື່ ຫຼື ເບີໂທ":"ຄົ້ນຫາຕາມລະຫັດລູກຄ້າ";
+  field.setAttribute("aria-label",text);field.placeholder=text;
 }
 function clearTeam(){
   teamCycle++;
   stopPrivate.forEach(f=>f());stopPrivate=[];
   const wasReady=teamReady;
   realCustomers=[];privateReceipts=[];customersReady=false;receiptsReady=false;teamReady=false;
-  if(wasReady){$("#sheet").classList.remove("on");$("#roBox").textContent=""; closeEx();
+  if(wasReady){setSearchMode(false); $("#q").value=""; $("#sheet").classList.remove("on");$("#roBox").textContent=""; closeEx();
     clearExport(); $("#exImg").removeAttribute("src"); $("#exText").value=""; if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value=""; repaintCustomers();}
 }

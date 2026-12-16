@@ -1489,7 +1489,7 @@ $("#btnProfSave").onclick=async()=>{
 
 // The public form uses a separate anonymous session and never attaches any data listener.
 $("#lnOpenOwner").onclick=()=>showGate("#gate");
-$("#lnBackIntake").onclick=showPublicIntake;
+$("#lnBackIntake").onclick=()=>{ if(new URLSearchParams(location.search).get("return")==="team") location.replace("./?view=public"); else showPublicIntake(); };
 let publicFirebase, unsubscribeIntake=null;
 function intakeFirebase(){
   if(!publicFirebase){
@@ -1752,6 +1752,6 @@ onAuthStateChanged(auth,user=>{
     closeEx();clearExport();$("#exText").value="";
     if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value="";
-    if(location.hash==="#owner")showGate("#gate");else showPublicIntake();
+    if(location.hash==="#owner" || new URLSearchParams(location.search).get("return")==="team")showGate("#gate");else showPublicIntake();
   }
 });
