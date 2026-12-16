@@ -70,7 +70,7 @@ function shareCaption(period, total) {
 }
 
 // ln-standard.js
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -621,6 +621,7 @@ $("#btnAdd").onclick = async () => {
       recorderId: recorder.id
     });
     batch.set(doc(db, "ln_intake_rate", u.uid), { lastId: docRef.id, at: serverTimestamp() });
+    batch.set(doc(db, "ln_public_received_daily", date), { total: increment(1) }, { merge: true });
     await batch.commit();
     resetAddForm();
     toast("ບັນທຶກແລ້ວ ✓ · ຜູ້ບັນທຶກ: " + recorder.name);
@@ -808,6 +809,7 @@ function drawDatePicker() {
   $("#d-selected").innerHTML = chosenDates().map((d) => '<button type="button" class="date-chip" data-remove-date="'.concat(d, '">').concat(d, " ×</button>")).join("") || "ກະລຸນາເລືອກວັນທີ";
 }
 function renderDaily() {
+  queueMicrotask(syncReceivedToday);
   if (!dateInput.value) dateInput.value = today();
   drawDatePicker();
   const D = chosenData();
@@ -1818,6 +1820,25 @@ function renderMaskedMonth(days) {
   afterListChange();
   renderAll();
 }
+const receivedToday = document.querySelectorAll("[data-ln-received-today]");
+const showReceivedToday = (text) => receivedToday.forEach((node) => { node.textContent = text; });
+let stopReceived, showingReceiptDay = "";
+function syncReceivedToday() {
+  const day = multiMode() ? "" : (dateInput.value || today());
+  if (day === showingReceiptDay) return;
+  if (stopReceived) stopReceived();
+  showingReceiptDay = day;
+  showReceivedToday("—");
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(day)) return;
+  stopReceived = onSnapshot(doc(db, "ln_public_received_daily", day), {includeMetadataChanges:true}, (snap) => {
+    if (day !== showingReceiptDay || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+    const n = snap.exists() ? snap.data().total : null;
+    showReceivedToday(Number.isSafeInteger(n) && n >= 0 ? String(n) : "—");
+  }, () => { if (day === showingReceiptDay) showReceivedToday("—"); });
+}
+syncReceivedToday();
+setInterval(syncReceivedToday, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncReceivedToday(); });
 connected = true;
 $("#btnAdd").disabled = false;
 showApp();
