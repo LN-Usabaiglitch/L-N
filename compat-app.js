@@ -814,8 +814,7 @@ function renderDaily() {
   drawDatePicker();
   const D = chosenData();
   showSales("#d-sales", D);
-  $("#d-total").innerHTML = nPeople(D.all.length);
-  $("#d-caption").textContent = "ລູກຄ້າທີ່ນຳເຂົ້າແລ້ວ · " + datePeriod(D);
+  paintDailyTotal(D);
   $("#d-counts").classList.toggle("hide", !multiMode());
   $("#d-counts").innerHTML = D.counts.map((x) => "<div><span>".concat(x.date, "</span><b>").concat(x.count, " ຄົນ</b></div>")).join("");
   $("#d-new").innerHTML = nPeople(D.fresh.length);
@@ -887,7 +886,7 @@ function renderToday() {
   const t = today(), mk = t.slice(0, 7), a = alive();
   const D = dayData(t);
   const mon = a.filter((i) => timeline(i).some((e) => (e.d || "").startsWith(mk)));
-  $("#t-today").innerHTML = nPeople(D.all.length);
+  $("#t-today").innerHTML = nPeople(t === shownIntakeToday && intakeTodayTotal !== null ? intakeTodayTotal : D.all.length);
   $("#t-month").innerHTML = nPeople(mon.length);
   $("#t-sold").textContent = periodData(a, timeline, mk + "-01", mk + "-31", null, projOf, who, NOPROJ).soldPlots + " ຕອນ";
   const ts = (i) => i.createdAt === null || i.updatedAt === null ? 9e15 : Math.max(i.updatedAt && i.updatedAt.seconds || 0, i.createdAt && i.createdAt.seconds || 0);
@@ -895,7 +894,7 @@ function renderToday() {
   $("#todaylist").innerHTML = latest.length ? latest.map((it) => {
     const st = it.status || "open", by = it._by || it.by;
     return '<button class="item" data-id="'.concat(it.id, '">').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta"><span class="nm">').concat(esc(labelOf(it))).concat(it._new ? "" : ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>', '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(esc(statusLabel(st)), " · ").concat(esc(who(by))).concat(it._new ? "" : " · ຈາກວັນທີ " + esc(it._first), "</span></span></button>");
-  }).join("") + (D.all.length > latest.length ? '<p class="hint" style="text-align:center">ແລະ ອີກ '.concat(D.all.length - latest.length, " ຄົນ — ເບິ່ງທັງໝົດໃນ “ສະຫຼຸບລາຍວັນ”</p>") : "") : '<div class="empty">ມື້ນີ້ຍັງບໍ່ມີການບັນທຶກ</div>';
+  }).join("") + (D.all.length > latest.length ? '<p class="hint" style="text-align:center">ແລະ ອີກ '.concat(D.all.length - latest.length, " ຄົນ — ເບິ່ງທັງໝົດໃນ “ສະຫຼຸບລາຍວັນ”</p>") : "") : '<div class="empty">' + (shownIntakeToday === t && intakeTodayTotal > 0 ? 'ເບິ່ງຍອດທີ່ບັນທຶກໃນ “ສະຫຼຸບລາຍວັນ”' : 'ມື້ນີ້ຍັງບໍ່ມີການບັນທຶກ') + '</div>';
 }
 var renderAll = () => {
   fillMonths("#m-month");
@@ -1820,24 +1819,43 @@ function renderMaskedMonth(days) {
   afterListChange();
   renderAll();
 }
-const receivedToday = document.querySelectorAll("[data-ln-received-today]");
-const showReceivedToday = (text) => receivedToday.forEach((node) => { node.textContent = text; });
-let stopReceived, showingReceiptDay = "";
+let stopReceived, showingReceiptDay = "", receiptTotal = null;
+let shownIntakeToday = "", intakeTodayTotal = null, unwatchIntakeToday;
+function syncIntakeTodayCard() {
+  const day = today();
+  if (day === shownIntakeToday) return;
+  if (unwatchIntakeToday) unwatchIntakeToday();
+  shownIntakeToday = day; intakeTodayTotal = null;
+  unwatchIntakeToday = onSnapshot(doc(db, "ln_public_received_daily", day), {includeMetadataChanges:true}, snap => {
+    if (day !== shownIntakeToday || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+    const n = snap.exists() ? snap.data().total : null;
+    intakeTodayTotal = Number.isSafeInteger(n) && n >= 0 ? n : null;
+    renderToday();
+  }, () => { if (day === shownIntakeToday) { intakeTodayTotal = null; renderToday(); } });
+}
+function paintDailyTotal(D) {
+  const day = D.days.length === 1 ? D.days[0] : "";
+  const total = day && day === showingReceiptDay && receiptTotal !== null ? receiptTotal : D.all.length;
+  $("#d-total").innerHTML = nPeople(total);
+  $("#d-caption").textContent = day && day === today() ? "ລູກຄ້າໃນມື້ນີ້" : "ລູກຄ້າ · " + datePeriod(D);
+}
 function syncReceivedToday() {
   const day = multiMode() ? "" : (dateInput.value || today());
   if (day === showingReceiptDay) return;
   if (stopReceived) stopReceived();
   showingReceiptDay = day;
-  showReceivedToday("—");
+  receiptTotal = null;
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(day)) return;
   stopReceived = onSnapshot(doc(db, "ln_public_received_daily", day), {includeMetadataChanges:true}, (snap) => {
     if (day !== showingReceiptDay || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
     const n = snap.exists() ? snap.data().total : null;
-    showReceivedToday(Number.isSafeInteger(n) && n >= 0 ? String(n) : "—");
-  }, () => { if (day === showingReceiptDay) showReceivedToday("—"); });
+    receiptTotal = Number.isSafeInteger(n) && n >= 0 ? n : null;
+    paintDailyTotal(chosenData());
+  }, () => { if (day === showingReceiptDay) { receiptTotal = null; paintDailyTotal(chosenData()); } });
 }
 syncReceivedToday();
-setInterval(syncReceivedToday, 15000);
+syncIntakeTodayCard();
+setInterval(() => { syncReceivedToday(); syncIntakeTodayCard(); }, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncReceivedToday(); });
 connected = true;
 $("#btnAdd").disabled = false;
