@@ -2067,7 +2067,10 @@ onAuthStateChanged(auth,(user)=>{
   const cycle=++authCycle;
   clearPrivate();
   if(!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())){
-    location.replace("./owner-console.html?return=full"+(params.get("tab")==="list"?"&tab=list":"")+"#owner");
+    const guest=new URL("./",location.href);
+    guest.searchParams.set("view","public");
+    guest.searchParams.set("tab",params.get("tab")==="list"?"list":"sum");
+    location.replace(guest.href);
     return;
   }
   const ready=new Set();

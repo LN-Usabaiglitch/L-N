@@ -674,9 +674,7 @@ function openRec(id) {
   box.replaceChildren();
   if(it.masked){
     const line=document.createElement("p");line.textContent=it.date+" · "+statusLabel(it.status);
-    const link=document.createElement("a");link.href="./?view=team&tab=list";
-    link.textContent="ເບິ່ງຂໍ້ມູນຈິງດ້ວຍບັນຊີ L‑N";
-    box.append(line,link);
+    box.append(line);
   }else{
     const fields=[["ຊື່",labelOf(it)],["ເບີໂທ",fmtPhone(it.phone)],["ສະຖານະ",statusLabel(it.status)],
       ["ໂຄງການ",projText(it)],["ເຫັນໂຄສະນາຈາກ",it.source],["ບັນທຶກໂດຍ",who(it.by)],["ໝາຍເຫດ",it.note]];
@@ -1821,17 +1819,13 @@ const viewParams = new URLSearchParams(location.search);
 const teamRequested = viewParams.get("view")==="team";
 const publicRequested = viewParams.get("view")==="public";
 const teamTab = viewParams.get("tab")==="list" ? "list" : "sum";
-const ownerEntry = (tab)=>"./owner-console.html?return=team"+(tab==="list"?"&tab=list":"")+"#owner";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
 let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
-const teamStatus=$("#ln-view-status"), teamLink=$("#ln-view-link");
 const listStatus=$("#ln-list-view-status"), listLink=$("#ln-list-view-link");
-function showTeamStatus(status, title, href){
-  teamStatus.textContent=listStatus.textContent=status;
-  teamLink.textContent=listLink.textContent=title;teamLink.href=href;
-  listLink.href=href.includes("return=team")?ownerEntry("list"):
-    (href.includes("view=team"))?"./?view=team&tab=list":
-    href.includes("view=public")?"./?view=public&tab=list":href;
+const maskedStatus="ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ";
+function showListStatus(status, canEdit=false){
+  listStatus.textContent=status;
+  listLink.hidden=!canEdit;
 }
 function repaintCustomers(){
   const name=id=>staff.find(x=>x.id===id)?.name || "";
@@ -1840,7 +1834,7 @@ function repaintCustomers(){
   renderAll();
 }
 function openRequestedTab(){
-  if(teamRequested || (publicRequested && teamTab==="list")){
+  if(teamRequested || (publicRequested && viewParams.has("tab"))){
     $("#nav").querySelector('[data-v="'+teamTab+'"]')?.click();
     if(teamTab==="sum")setSumMode("day");
   }
@@ -1849,7 +1843,7 @@ function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
   teamReady=true;
   setSearchMode(true);
-  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ເປີດໜ້າແກ້ໄຂລູກຄ້າ L‑N", "./?view=team&tab=list");
+  showListStatus("ຂໍ້ມູນ L‑N", true);
   repaintCustomers();
 }
 function setSearchMode(privateMode){
@@ -1872,14 +1866,12 @@ if(!publicRequested){
   onAuthStateChanged(ownerAuth,user=>{
     clearTeam();
     if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
-      if(teamRequested)showTeamStatus("ລົງຊື່ດ້ວຍບັນຊີ L‑N ເພື່ອເບິ່ງຊື່ ແລະເບີໂທຈິງ", "ເຂົ້າລະບົບ L‑N", ownerEntry(teamTab));
-      else showTeamStatus("ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ", "ເບິ່ງຊື່ ແລະເບີໂທຈິງ", "./?view=team&tab=list");
+      showListStatus(maskedStatus);
       return;
     }
     const cycle=teamCycle;
-    showTeamStatus("ກຳລັງໂຫຼດຂໍ້ມູນ L‑N…", "ສະແດງແບບເຊື່ອງຂໍ້ມູນ", "./?view=public");
-    const refused=()=>{if(cycle!==teamCycle)return;clearTeam();
-      showTeamStatus("ໂຫຼດຂໍ້ມູນຈິງບໍ່ໄດ້ · ກວດບັນຊີ L‑N", "ເຂົ້າລະບົບ L‑N", ownerEntry(teamTab));};
+    showListStatus(maskedStatus);
+    const refused=()=>{if(cycle!==teamCycle)return;clearTeam();showListStatus(maskedStatus);};
     const rows=snap=>snap.docs.map(x=>({...x.data(),id:x.id}));
     stopPrivate.push(
       onSnapshot(collection(privateDb,"customers"),{includeMetadataChanges:true},snap=>{

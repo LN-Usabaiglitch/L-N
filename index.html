@@ -9,10 +9,10 @@
   if(view==="team"){
     var target=new URL("./ln-team-app.html",base);
     if(tab==="list")target.searchParams.set("tab","list");
-    target.searchParams.set("v","20261216-unified");
+    target.searchParams.set("v","20261217-direct");
     location.replace(target.href);return;
   }
-  if(view==="public"){base.searchParams.set("view","public");if(tab==="list")base.searchParams.set("tab","list");}
+  if(view==="public"){base.searchParams.set("view","public");if(tab==="list"||tab==="sum")base.searchParams.set("tab",tab);}
   if(base.href!==src.href){try{history.replaceState(history.state,"",base.href);}catch(_){}}
 })();
 </script>
@@ -347,7 +347,7 @@
     </section>
 
     <section class="view" id="v-list">
-      <p class="hint"><span id="ln-list-view-status">ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ</span> · <a id="ln-list-view-link" href="./?view=team&tab=list">ເບິ່ງຊື່ ແລະເບີໂທຈິງ</a></p>
+      <p class="hint"><span id="ln-list-view-status">ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ</span> <a hidden id="ln-list-view-link" href="./?view=team&tab=list">ເປີດໜ້າແກ້ໄຂລູກຄ້າ</a></p>
       <div class="minibar">
         <div><b class="num" id="m-count">0</b> <span style="font-size:13.5px;color:var(--muted)">ລູກຄ້າໃນເດືອນນີ້</span></div>
         <select id="m-month" class="num"></select>
@@ -412,7 +412,6 @@
             <button class="btn ghost" type="button" id="d-reset">ເລືອກສະເພາະວັນທີດ້ານເທິງ</button>
           </div>
           <div id="d-counts" class="date-counts hide"></div>
-          <p class="hint"><span id="ln-view-status">ສະຫຼຸບທົ່ວໄປ · ບໍ່ສະແດງຊື່ ແລະເບີໂທ</span> · <a id="ln-view-link" href="./?view=team">ເບິ່ງຊື່ ແລະເບີໂທຈິງ</a></p>
           <div class="bignum"><b class="num" id="d-total">0</b><span id="d-caption">ລູກຄ້າໃນມື້ນີ້</span></div>
           <div class="stats">
             <div class="stat open"><b class="num" id="d-new">0</b><span>ລູກຄ້າໃໝ່</span></div>
@@ -582,6 +581,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261216-unified"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261217-direct"></script>
 </body>
 </html>
