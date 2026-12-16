@@ -230,6 +230,13 @@
 }
 </style>
 <script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214m">
+<style>
+.ln-receipt-card{display:flex;align-items:center;gap:14px;margin:12px 0 18px;padding:12px 15px;border-radius:14px;background:#eaf1ff;color:#152e66;border:1px solid #ccdaf5}
+.ln-receipt-card>b{font-size:clamp(32px,7vw,52px);min-width:1.15em;line-height:1.1}
+.ln-receipt-card p{margin:3px 0 0;font-size:.82rem}
+#dailycard #d-total{font-size:1.15rem;line-height:1.4}
+#dailycard #d-caption{font-size:.83rem}
+</style>
 </head>
 <body>
 
@@ -380,7 +387,7 @@
       <!-- ══ ລາຍວັນ ══ -->
       <div class="sumpane hide" id="sum-day">
         <div class="card span3 overview" id="dailycard">
-<div><b>ລາຍການຕິດຕໍ່ທີ່ລະບົບຮັບ: <span data-ln-received-today aria-live="polite">—</span></b><p class="hint">ນັບຕາມການຕິດຕໍ່ ລວມທັງລູກຄ້າເກົ່າທີ່ຕິດຕໍ່ໃໝ່. ບໍ່ແມ່ນຍອດຈຳນວນລູກຄ້າ.</p></div>
+
           <p class="eyebrow">ສະຫຼຸບລາຍວັນ</p>
           <div class="filters daynav">
             <button class="btn ghost" type="button" id="d-prev" aria-label="ມື້ກ່ອນ">‹</button>
@@ -395,6 +402,10 @@
             <button class="btn ghost" type="button" id="d-reset">ເລືອກສະເພາະວັນທີດ້ານເທິງ</button>
           </div>
           <div id="d-counts" class="date-counts hide"></div>
+          <div class="ln-receipt-card" aria-label="ຍອດຕິດຕໍ່ລາຍວັນ">
+            <b class="num" data-ln-received-today aria-live="polite">—</b>
+            <div><strong>ຄັ້ງທີ່ຕິດຕໍ່</strong><p>ອັບເດດທັນທີເມື່ອບັນທຶກສຳເລັດ</p></div>
+          </div>
           <div class="bignum"><b class="num" id="d-total">0</b><span id="d-caption">ລູກຄ້າໃນມື້ນີ້</span></div>
           <div class="stats">
             <div class="stat open"><b class="num" id="d-new">0</b><span>ລູກຄ້າໃໝ່</span></div>
@@ -564,6 +575,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261216-receipts"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261216-receipts-clear"></script>
 </body>
 </html>

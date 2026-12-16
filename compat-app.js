@@ -815,7 +815,7 @@ function renderDaily() {
   const D = chosenData();
   showSales("#d-sales", D);
   $("#d-total").innerHTML = nPeople(D.all.length);
-  $("#d-caption").textContent = D.days.length === 1 && D.d === today() ? "ລູກຄ້າໃນມື້ນີ້" : "ລູກຄ້າ · " + datePeriod(D);
+  $("#d-caption").textContent = "ລູກຄ້າທີ່ນຳເຂົ້າແລ້ວ · " + datePeriod(D);
   $("#d-counts").classList.toggle("hide", !multiMode());
   $("#d-counts").innerHTML = D.counts.map((x) => "<div><span>".concat(x.date, "</span><b>").concat(x.count, " ຄົນ</b></div>")).join("");
   $("#d-new").innerHTML = nPeople(D.fresh.length);
