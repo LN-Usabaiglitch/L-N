@@ -670,7 +670,29 @@ function openRec(id) {
   $("#viewOnly").classList.remove("hide");
   $("#editForm").classList.add("hide");
   $("#sheet").classList.add("on");
-  $("#roBox").textContent = [it.date, statusLabel(it.status), ...(!it.masked ? [fmtPhone(it.phone), projText(it), it.source, it.note] : [])].filter(Boolean).join(" · ");
+  const box=$("#roBox");
+  box.replaceChildren();
+  if(it.masked){
+    const line=document.createElement("p");line.textContent=it.date+" · "+statusLabel(it.status);
+    const link=document.createElement("a");link.href="./?view=team&tab=list";
+    link.textContent="ເບິ່ງຂໍ້ມູນຈິງດ້ວຍບັນຊີ L‑N";
+    box.append(line,link);
+  }else{
+    const fields=[["ຊື່",labelOf(it)],["ເບີໂທ",fmtPhone(it.phone)],["ສະຖານະ",statusLabel(it.status)],
+      ["ໂຄງການ",projText(it)],["ເຫັນໂຄສະນາຈາກ",it.source],["ບັນທຶກໂດຍ",who(it.by)],["ໝາຍເຫດ",it.note]];
+    for(const [key,val] of fields) if(val){
+      const line=document.createElement("div"),label=document.createElement("span"),content=document.createElement("b");
+      label.textContent=key;content.textContent=val;line.append(label,content);box.append(line);
+    }
+    const heading=document.createElement("p");heading.className="histttl";heading.textContent="ປະຫວັດການຕິດຕໍ່";
+    const history=document.createElement("ol");
+    for(const e of timeline(it)){
+      const line=document.createElement("li");
+      line.textContent=[e.d,e.st?statusLabel(e.st):"",Array.isArray(e.pj)?e.pj.join(", "):"",who(e.by),e.n].filter(Boolean).join(" · ");
+      history.append(line);
+    }
+    box.append(heading,history);
+  }
 }
 $("#btnCloseRo").onclick = () => $("#sheet").classList.remove("on");
 $("#sheet").addEventListener("click", (e) => {
@@ -1779,6 +1801,7 @@ setInterval(currentRecorder, 1e3);
 onSnapshot(collection(db, "ln_public_recorders"), (snap) => {
   staff = snap.docs.map((r) => ({ id: r.id, name: r.data().name, active: r.data().active })).filter((s) => typeof s.name === "string" && s.name).sort((a, b) => a.name.localeCompare(b.name));
   refreshRecorderChoices();
+  if(teamReady)repaintCustomers();
 }, () => {
 });
 var dayKey = /^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
@@ -1794,13 +1817,21 @@ try {
 } catch (_) {
 }
 setDeviceBanner(LS.get("ln_template_banner") || "");
-const teamRequested = new URLSearchParams(location.search).get("view")==="team";
+const viewParams = new URLSearchParams(location.search);
+const teamRequested = viewParams.get("view")==="team";
+const publicRequested = viewParams.get("view")==="public";
+const teamTab = viewParams.get("tab")==="list" ? "list" : "sum";
+const ownerEntry = (tab)=>"./owner-console.html?return=team"+(tab==="list"?"&tab=list":"")+"#owner";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
 let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
 const teamStatus=$("#ln-view-status"), teamLink=$("#ln-view-link");
+const listStatus=$("#ln-list-view-status"), listLink=$("#ln-list-view-link");
 function showTeamStatus(status, title, href){
-  teamStatus.textContent=status;
-  teamLink.textContent=title;teamLink.href=href;
+  teamStatus.textContent=listStatus.textContent=status;
+  teamLink.textContent=listLink.textContent=title;teamLink.href=href;
+  listLink.href=href.includes("return=team")?ownerEntry("list"):
+    href.includes("view=team")?"./?view=team&tab=list":
+    href.includes("view=public")?"./?view=public&tab=list":href;
 }
 function repaintCustomers(){
   const name=id=>staff.find(x=>x.id===id)?.name || "";
@@ -1808,13 +1839,17 @@ function repaintCustomers(){
   afterListChange();
   renderAll();
 }
-function openTeamDaily(){ $("#nav").querySelector('[data-v="sum"]')?.click(); setSumMode("day"); }
+function openRequestedTab(){
+  if(teamRequested || (publicRequested && teamTab==="list")){
+    $("#nav").querySelector('[data-v="'+teamTab+'"]')?.click();
+    if(teamTab==="sum")setSumMode("day");
+  }
+}
 function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
-  const wasReady=teamReady;teamReady=true;
-  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ກັບໜ້າທົ່ວໄປ", "./");
+  teamReady=true;
+  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ສະແດງແບບເຊື່ອງຂໍ້ມູນ", "./?view=public");
   repaintCustomers();
-  if(!wasReady) openTeamDaily();
 }
 function clearTeam(){
   teamCycle++;
@@ -1825,19 +1860,20 @@ function clearTeam(){
     clearExport(); $("#exImg").removeAttribute("src"); $("#exText").value=""; if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value=""; repaintCustomers();}
 }
-if(teamRequested){
+if(!publicRequested){
   const ownerApp=initializeApp(FIREBASE_CONFIG), ownerAuth=getAuth(ownerApp);
   const privateDb=initializeFirestore(ownerApp,{localCache:memoryLocalCache()});
   onAuthStateChanged(ownerAuth,user=>{
     clearTeam();
     if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
-      showTeamStatus("ລົງຊື່ດ້ວຍບັນຊີ L‑N ເພື່ອເບິ່ງຊື່ ແລະເບີໂທຈິງ", "ເຂົ້າລະບົບ L‑N", "./owner-console.html?return=team#owner");
+      if(teamRequested)showTeamStatus("ລົງຊື່ດ້ວຍບັນຊີ L‑N ເພື່ອເບິ່ງຊື່ ແລະເບີໂທຈິງ", "ເຂົ້າລະບົບ L‑N", ownerEntry(teamTab));
+      else showTeamStatus("ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ", "ເບິ່ງຊື່ ແລະເບີໂທຈິງ", "./?view=team");
       return;
     }
     const cycle=teamCycle;
-    showTeamStatus("ກຳລັງໂຫຼດຂໍ້ມູນ L‑N…", "ກັບໜ້າທົ່ວໄປ", "./");
+    showTeamStatus("ກຳລັງໂຫຼດຂໍ້ມູນ L‑N…", "ສະແດງແບບເຊື່ອງຂໍ້ມູນ", "./?view=public");
     const refused=()=>{if(cycle!==teamCycle)return;clearTeam();
-      showTeamStatus("ໂຫຼດຂໍ້ມູນຈິງບໍ່ໄດ້ · ກວດບັນຊີ L‑N", "ເຂົ້າລະບົບ L‑N", "./owner-console.html?return=team#owner");};
+      showTeamStatus("ໂຫຼດຂໍ້ມູນຈິງບໍ່ໄດ້ · ກວດບັນຊີ L‑N", "ເຂົ້າລະບົບ L‑N", ownerEntry(teamTab));};
     const rows=snap=>snap.docs.map(x=>({...x.data(),id:x.id}));
     stopPrivate.push(
       onSnapshot(collection(privateDb,"customers"),{includeMetadataChanges:true},snap=>{
@@ -1850,8 +1886,8 @@ if(teamRequested){
       },refused)
     );
   });
-  openTeamDaily();
 }
+openRequestedTab();
 connected = true;
 $("#btnAdd").disabled = false;
 showApp();

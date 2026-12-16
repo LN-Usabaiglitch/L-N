@@ -1700,6 +1700,11 @@ function applyRole(){
 
 onAuthStateChanged(auth,user=>{
   if(user && isOwner(user.email)){
+    const p=new URLSearchParams(location.search);
+    if(p.get("return")==="team"){
+      location.replace("./?view=team"+(p.get("tab")==="list"?"&tab=list":""));
+      return;
+    }
     showApp();
     $("#who").textContent=user.email;
     $("#pass").value="";
