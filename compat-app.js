@@ -674,7 +674,7 @@ function openRec(id) {
   box.replaceChildren();
   if(it.masked){
     const line=document.createElement("p");line.textContent=it.date+" · "+statusLabel(it.status);
-    const link=document.createElement("a");link.href="./?view=team&tab=list";
+    const link=document.createElement("a");link.href="./team.html?tab=list";
     link.textContent="ເບິ່ງຂໍ້ມູນຈິງດ້ວຍບັນຊີ L‑N";
     box.append(line,link);
   }else{
@@ -1830,7 +1830,7 @@ function showTeamStatus(status, title, href){
   teamStatus.textContent=listStatus.textContent=status;
   teamLink.textContent=listLink.textContent=title;teamLink.href=href;
   listLink.href=href.includes("return=team")?ownerEntry("list"):
-    href.includes("view=team")?"./?view=team&tab=list":
+    (href.includes("view=team") || href.includes("team.html"))?"./team.html?tab=list":
     href.includes("view=public")?"./?view=public&tab=list":href;
 }
 function repaintCustomers(){
@@ -1849,7 +1849,7 @@ function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
   teamReady=true;
   setSearchMode(true);
-  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ສະແດງແບບເຊື່ອງຂໍ້ມູນ", "./?view=public");
+  showTeamStatus("ຂໍ້ມູນ L‑N · ເຫັນໄດ້ສະເພາະບັນຊີທີ່ມີສິດ", "ເປີດໜ້າແກ້ໄຂລູກຄ້າ L‑N", "./team.html?tab=list");
   repaintCustomers();
 }
 function setSearchMode(privateMode){
@@ -1873,7 +1873,7 @@ if(!publicRequested){
     clearTeam();
     if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
       if(teamRequested)showTeamStatus("ລົງຊື່ດ້ວຍບັນຊີ L‑N ເພື່ອເບິ່ງຊື່ ແລະເບີໂທຈິງ", "ເຂົ້າລະບົບ L‑N", ownerEntry(teamTab));
-      else showTeamStatus("ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ", "ເບິ່ງຊື່ ແລະເບີໂທຈິງ", "./?view=team");
+      else showTeamStatus("ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ", "ເບິ່ງຊື່ ແລະເບີໂທຈິງ", "./team.html?tab=list");
       return;
     }
     const cycle=teamCycle;

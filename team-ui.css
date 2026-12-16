@@ -1,0 +1,470 @@
+:root{
+  --navy:#16255A; --orange:#C4620E;
+  --bg:#ECEDEA; --surface:#FFF; --line:#DCDDD8; --line-2:#F0F0ED;
+  --ink:#1A1D26; --muted:#6E7480;
+  --green:#2E6B4C; --green-s:#E4EFE8;
+  --red:#B3261E; --red-s:#FBEAE8;
+  --f:'Phetsarath','Noto Sans Lao',system-ui,sans-serif;
+  --r:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body,button,input,select,textarea{font-family:var(--f)}
+body{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;border:none;background:none;font-size:16px;color:inherit}
+input,select,textarea{font-size:16px;color:inherit}
+.hide{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+#app{display:grid;grid-template-columns:224px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.topbar{
+  grid-column:1/-1;position:sticky;top:0;z-index:60;
+  background:var(--orange) url("hex.jpg") center center/cover no-repeat;
+  color:#fff;padding:calc(11px + env(safe-area-inset-top)) 22px 11px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  box-shadow:0 2px 10px #00000026;
+}
+.wlogo{height:58px;width:auto;flex:none;background:#fff;border-radius:8px;padding:3px}
+.brand{flex:1;min-width:0}
+.brand b{display:block;font-size:19px;font-weight:700;line-height:1.25;text-shadow:0 1px 3px #00000040}
+.brand span{display:block;font-size:12.5px;opacity:.95}
+.hlogo{display:none;height:62px;width:auto;flex:none}
+.hpills{display:none;flex-direction:column;gap:6px;align-items:flex-end}
+.pill{border-radius:11px;padding:6px 16px;font-weight:700;font-size:16px;line-height:1.3;box-shadow:0 1px 4px #0000001f}
+.pill.navy{background:var(--navy);color:#fff}
+.pill.white{background:#fff;color:var(--navy)}
+.banner{width:100%;background:rgba(0,0,0,.22);border-radius:8px;padding:7px 14px;font-size:13.5px;margin-top:6px;white-space:pre-wrap}
+.userbox{text-align:right;font-size:12.5px;line-height:1.6;flex:none;text-shadow:0 1px 3px #00000047}
+.userbox .em{display:block;font-size:11.5px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userbox .role{display:inline-block;background:rgba(0,0,0,.3);border-radius:999px;padding:1px 9px;font-size:10.5px;text-shadow:none}
+.linkbtn{color:#fff;text-decoration:underline;font-size:12.5px;padding:2px 0}
+
+.sidebar{
+  background:var(--navy);
+  display:flex;flex-direction:column;
+  position:sticky;top:var(--hh,86px);align-self:start;
+  height:calc(100vh - var(--hh,86px));
+  overflow-y:auto;
+}
+.logo{display:none}
+.sidenav{display:flex;flex-direction:column;gap:10px;padding:16px 14px}
+.sidenav button{background:#fff;color:var(--navy);border-radius:10px;padding:13px 10px;font-size:17px;font-weight:700;text-align:center;transition:transform .12s}
+.sidenav button:active{transform:scale(.97)}
+.sidenav button[aria-current="page"]{background:var(--orange);color:#fff}
+.sidefoot{margin-top:auto;padding:14px 14px 18px;text-align:center}
+.sidefoot img{width:100%;border-radius:10px;display:block;border:2px solid #ffffff2e}
+.sidefoot p{margin:10px 0 0;color:#D6DCEC;font-size:12px;line-height:1.7}
+.sidefoot p b{display:block;color:#fff;font-size:13px;margin-bottom:3px}
+.sidefoot .tel{display:inline-block;margin-top:6px;background:var(--orange);color:#fff;font-weight:700;border-radius:999px;padding:3px 12px;font-size:12.5px}
+main{padding:20px;max-width:none;width:100%;min-width:0;margin-inline:auto}
+
+/* ── ກ່ອງຜົນງານຂ້າງຟອມ ── */
+.tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tstats div{background:var(--line-2);border-radius:10px;padding:12px 6px;text-align:center}
+.tstats b{display:block;font-size:26px;font-weight:700;color:var(--navy);line-height:1.15}
+.tstats div:last-child b{color:var(--green)}
+.tstats span{font-size:11.5px;color:var(--muted)}
+#todaylist .item{padding:9px 4px}
+#todaylist .tag{width:34px;height:34px;font-size:12px}
+
+/* ── ສະແດງເທື່ອລະໜ້າ (ຫ້າມລຶບ: ເປັນຫົວໃຈຂອງການສະຫຼັບແຖບ) ── */
+.view{display:none}
+.view.on{display:block;animation:fade .16s ease}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+
+@media(max-width:840px){
+  #app{grid-template-columns:1fr}
+  .topbar{
+    position:sticky;top:0;z-index:60;isolation:isolate;
+    background:#C4620E;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 9px;
+    gap:8px;align-items:center;row-gap:6px;
+  }
+  .topbar::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:url("dots.png") left top repeat;
+    background-size:44px 44px;
+    pointer-events:none;
+  }
+  .wlogo,.brand{display:none}
+
+  /* ແຖວ 1: ໂລໂກ້ຊ້າຍ + ຂໍ້ມູນຜູ້ໃຊ້ຂວາ */
+  .hlogo{
+    order:1;display:block;height:66px;width:auto;flex:none;
+    background:#fff;border-radius:12px;padding:7px 11px;box-shadow:0 2px 7px #00000038;
+  }
+  .userbox{
+    order:2;margin-left:auto;text-align:right;font-size:11.5px;line-height:1.55;
+  }
+  .userbox .em{max-width:52vw;font-size:11px}
+  .userbox .role{font-size:10px;padding:1px 9px}
+  .userbox .hpic{width:22px;height:22px;margin-right:5px}
+  .linkbtn{font-size:11.5px}
+
+  /* ແຖວ 2: ປ້າຍ 2 ອັນ ກວ້າງເທົ່າກັນ ເຕັມແຖວ */
+  .hpills{
+    order:3;display:flex;width:100%;
+    flex-direction:column;align-items:stretch;gap:8px;margin-top:3px;
+  }
+  .pill{
+    display:block;width:100%;box-sizing:border-box;
+    font-size:18px;padding:11px 14px;border-radius:12px;
+    text-align:center;line-height:1.35;
+    box-shadow:0 2px 7px #0000002e;
+  }
+
+  .banner{order:4;font-size:12px;padding:7px 12px;margin-top:5px;line-height:1.55;max-height:3.2em;overflow:hidden}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:50;flex-direction:row;
+    background:var(--navy);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px #0002}
+  .sidenav{flex-direction:row;width:100%;padding:7px 8px;gap:6px}
+  .sidenav button{flex:1;font-size:14.5px;padding:10px 4px;border-radius:9px}
+  .sidefoot{display:none}
+  main{padding:14px 14px 100px}
+}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.card+.card{margin-top:14px}
+.eyebrow{font-size:13px;color:var(--ink);margin:0 0 14px;font-weight:700;letter-spacing:.01em}
+label.f,div.f{display:block;margin-bottom:13px}
+label.f>span,div.f>.lab{display:block;font-size:13.5px;color:var(--muted);margin-bottom:5px}
+.f .lab small{font-size:12px;color:var(--muted);opacity:.85}
+.input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--navy);box-shadow:0 0 0 3px #16255A22}
+textarea.input{resize:vertical;min-height:62px}
+select.input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:38px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;border-radius:10px;font-weight:700;background:var(--navy);color:#fff;transition:opacity .15s}
+.btn:active{opacity:.85}
+.btn:disabled{opacity:.5}
+.btn.orange{background:var(--orange)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400}
+.btn.danger{background:#fff;color:var(--red);border:1px solid #E5C4C1}
+.btn.sm{padding:8px 12px;font-size:14px;width:auto;border-radius:8px}
+.btn.sm-navy{background:var(--navy);color:#fff;font-weight:700}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+/* ── ຊ່ອງເພີ່ມສະຖານະໃໝ່ ── */
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow .input{flex:1}
+.addrow .btn{flex:none;width:auto}
+.seg button{flex:1;padding:11px 6px;font-size:15px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:#E7EAF3;color:var(--navy);font-weight:700}
+.seg button.buy[aria-pressed="true"]{background:var(--green-s);color:var(--green)}
+
+/* ── ປຸ່ມຕິກ “ບໍ່ມີເບີໂທ” ── */
+.chk{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.chk input{width:19px;height:19px;accent-color:var(--orange);cursor:pointer;flex:none}
+.input.off{background:var(--line-2);color:var(--muted)}
+
+/* ── ໂຄງການ: ປຸ່ມເລືອກໄດ້ຫຼາຍອັນ ── */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 15px;border-radius:999px;
+  border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:15px;line-height:1.3;
+  transition:background .12s,border-color .12s,color .12s}
+.chipbtn::before{content:"";width:16px;height:16px;border-radius:5px;border:1.5px solid #B9BCC4;flex:none;box-sizing:border-box}
+.chipbtn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.chipbtn[aria-pressed="true"]::before{border-color:#fff;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l2.9 2.9 6-6.3' fill='none' stroke='%2316255A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.chipbtn.other{border-style:dashed;color:var(--muted)}
+.chipbtn.other::before{display:none}
+.chipbtn.other[aria-pressed="true"]{background:#FFF3E8;border-color:var(--orange);border-style:solid;color:var(--orange)}
+@media(hover:hover){.chipbtn:hover{border-color:var(--navy)}}
+
+/* ── ແຈ້ງເຕືອນເບີຊ້ຳ ── */
+label.f>span.dupnote{display:block;margin:9px 0 0;background:#FFF6E5;border:1px solid #E8D5A8;color:#6B5A2E;
+  border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.6}
+label.f>span.dupnote.hide{display:none}
+.hint{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+.hint.top{margin:-6px 0 8px}
+/* ── ປ້າຍ “ມາ N ຄັ້ງ / ລູກຄ້າເກົ່າ” + ແຖວປະຫວັດ ── */
+.stbadge.visits{background:#FFF3E8;color:var(--orange);border:1px solid #F1C9A3}
+.item .sub.hist{color:#8A5A22}
+.hist{background:var(--line-2);border-radius:9px;padding:10px 12px;margin-bottom:12px}
+.hist .histttl{margin:0 0 6px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.hrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #E2E2DD}
+.hrow:first-of-type{border-top:none}
+.hdot{width:11px;height:11px;border-radius:50%;flex:none}
+.hbody{flex:1;min-width:0;font-size:14px;line-height:1.5}
+.hbody small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.hrow .btn.sm{padding:5px 10px;font-size:12.5px}
+
+/* ── ສະຫຼຸບ: ແຖບ ລາຍເດືອນ / ລາຍວັນ ── */
+.sumtabs{margin-bottom:14px}
+.sumtabs button{padding:12px 6px;font-size:15.5px}
+.sumtabs button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.filters{display:flex;gap:10px;margin-bottom:12px}
+.filters>*{flex:1;min-width:0}
+.daynav .btn{flex:0 0 52px;width:52px;padding:0;font-size:22px;line-height:1}
+.daynav .btn:disabled{opacity:.35}
+.exrow{display:flex;gap:10px;margin-top:14px}
+.exrow .btn{flex:1;padding-inline:10px}
+.overview .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* ── ໜ້າຕ່າງບັນທຶກລາຍງານ ── */
+.expv{background:var(--line-2);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;place-items:center;max-height:46vh;overflow:auto}
+.expv img{display:block;max-width:100%;height:auto;box-shadow:0 2px 10px #0000001f;border-radius:4px;background:#fff}
+.exmeta{font-size:13px;color:var(--muted);margin:10px 0 12px;line-height:1.6;word-break:break-word}
+.exmeta b{color:var(--ink)}
+
+/* ── ຜູ້ດູແລ: ຊ່ອງເພີ່ມ + ປຸ່ມເອົາຄືນ ── */
+.addline{display:flex;gap:10px;margin-top:10px}
+.addline .input{flex:1;min-width:0}
+.addline .btn{flex:none;width:auto;padding-inline:18px}
+.restore{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* ── ສະຫຼຸບລາຍວັນ ── */
+#dailycard .row{align-items:stretch}
+#dailycard .btn.ghost{padding:12px 0}
+#d-list .item{border-bottom:1px solid var(--line-2)}
+#d-list .item:last-child{border-bottom:none}
+.chip{display:inline-flex;font-size:12.5px;background:#E7EAF3;color:var(--navy);padding:2px 10px;border-radius:999px;margin-left:6px}
+
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 8px;border-bottom:1px solid var(--line-2);border-radius:8px}
+.item:last-child{border-bottom:none}
+.item.gone{background:var(--red-s);border:1.5px solid #E7B4AF;margin:6px 0}
+.tag{flex:none;width:42px;height:42px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:700;border:1.5px solid var(--navy);color:var(--navy);background:#fff;background-size:cover;background-position:center;overflow:hidden}
+.tag.pic{border-color:var(--line);color:transparent;font-size:0}
+/* ── ໄອຄອນຄົນ ສີດຳ ── */
+.ico-p{width:62%;height:62%;fill:#111318;display:block}
+.tag.pic .ico-p{display:none}
+.tag.sold .ico-p{fill:#fff}
+.tag.gone .ico-p{fill:var(--red)}
+/* ── ຄຳວ່າ “ຄົນ” ຕໍ່ທ້າຍຕົວເລກ ── */
+.unit{font-style:normal;font-weight:400;font-size:.42em;color:var(--muted);margin-left:.28em;letter-spacing:.01em}
+.bignum b .unit{font-size:20px}
+.stat b .unit,.tstats b .unit{font-size:13px}
+.minibar b .unit{font-size:15px}
+.stat.sold b .unit,.stat.open b .unit,.stat.del b .unit,.tstats div:last-child b .unit{color:var(--muted)}
+.tag.open{border-color:var(--orange)}
+.tag.open .ico-p{fill:var(--orange)}
+.avatar-lg{width:104px;height:104px;border-radius:50%;border:2px solid var(--line);background:var(--line-2) center/cover no-repeat;display:grid;place-items:center;font-size:34px;font-weight:700;color:var(--muted);flex:none}
+.profpic{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.profpic-btns{display:flex;flex-direction:column;gap:8px}
+.profpic-btns .btn{width:auto;justify-content:center;cursor:pointer}
+.hpic{width:30px;height:30px;border-radius:50%;background:#fff center/cover no-repeat;border:1.5px solid #ffffff8c;display:inline-block;vertical-align:middle;margin-right:6px}
+.tag.sold{background:var(--green);border-color:var(--green);color:#fff}
+.tag.gone{border-color:var(--red);color:var(--red);background:#fff}
+.tag.other{border-color:var(--muted)}
+.tag.other .ico-p{fill:var(--muted)}
+.item .meta{flex:1;min-width:0;overflow:hidden}
+/* ຊື່ຍາວ → ຂຶ້ນແຖວໃໝ່ ບໍ່ໃຫ້ລົ້ນຈໍ (ເບີໂທບໍ່ຖືກຕັດກາງ) */
+.item .nm{font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.item .ph{white-space:nowrap}
+#projlist .sub,#statlist .sub,#srclist .sub{white-space:normal}
+.stbadge{display:inline-block;font-style:normal;color:#fff;border-radius:999px;
+  padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}
+#custlist .item{border-bottom:1px solid var(--line-2)}
+#custlist .item:last-child{border-bottom:none}
+.item .ph{font-size:13.5px;color:var(--muted)}
+.item .sub{font-size:11.5px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sub.warn{color:var(--red);font-weight:700}
+.item .dt{flex:none;font-size:11.5px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:15px}
+
+.bignum{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px}
+.bignum b{font-size:44px;font-weight:700;line-height:1}
+.bignum span{font-size:14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:700}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.sold b{color:var(--green)}.stat.open b{color:var(--navy)}.stat.del b{color:var(--red)}
+.stat.top b{color:var(--orange)}
+.stat.top span{font-weight:700;color:var(--ink)}
+/* ── ບັດລູກຄ້າແຕ່ລະຄົນ: ເບີໂທນ້ອຍຢູ່ເທິງ + ຊື່ເຕັມ ── */
+.plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.plot{
+  border:4px solid var(--orange);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:11px 8px;min-height:104px;line-height:1.25;overflow:hidden;
+  background:#fff;color:var(--ink);text-align:center;
+}
+.plot .pav{
+  width:42px;height:42px;border-radius:50%;flex:none;
+  background:#fff center/cover no-repeat;border:2px solid var(--orange);
+  display:grid;place-items:center;overflow:hidden;
+}
+.plot .pav .ico-p{width:66%;height:66%;fill:#111318}
+.plot .pph{font-size:11.5px;color:var(--muted);white-space:nowrap;letter-spacing:.02em}
+.plot .pnm{font-size:15px;font-weight:700;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plot.sold{border-color:var(--green)}
+.plot.sold .pav{border-color:var(--green)}
+.plot.sold .pnm{color:var(--green)}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:#fff;border:3px solid var(--orange);margin-right:6px;vertical-align:-2px}
+.legend i.s{border-color:var(--green)}
+.pbar{margin-bottom:12px}
+.pbar .pct{display:inline-block;margin-left:8px;background:var(--line-2);color:var(--muted);
+  border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;vertical-align:1px}
+.pbar .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.pbar .top{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:4px;gap:10px}
+.pbar .top b .unit{font-size:12px}
+.pbar .track{height:9px;background:var(--line-2);border-radius:99px;overflow:hidden}
+.pbar .fill{height:100%;background:var(--orange);border-radius:99px}
+.minibar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;flex-wrap:wrap}
+.minibar b{font-size:26px;font-weight:700;color:var(--navy)}
+.minibar select{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:14.5px;background:#fff}
+
+.sheet{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:#1A1D2673}
+.sheet.on{display:flex}
+.sheet>div{background:var(--surface);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:841px){.sheet{align-items:center}.sheet>div{border-radius:16px}}
+.sheet h3{margin:0 0 14px;font-size:19px}
+.ro{background:var(--line-2);border-radius:9px;padding:12px 14px;margin-bottom:12px}
+.ro div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.ro span{color:var(--muted);font-size:13.5px}
+.ro b{font-weight:700;text-align:right}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+
+.gate{min-height:100vh;display:none;place-items:center;padding:22px;background:var(--navy)}
+.gate.on{display:grid}
+.gate .box{background:#fff;border-radius:16px;padding:26px 22px;max-width:390px;width:100%}
+.gate .logo-g{display:grid;place-items:center;margin-bottom:14px}
+.gate .logo-g img{width:152px;height:auto}
+.gate h1{font-size:20px;margin:0 0 2px;text-align:center}
+.gate p.sub{margin:0 0 20px;color:var(--muted);font-size:13.5px;text-align:center}
+.err{background:var(--red-s);color:var(--red);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
+.err.on{display:block}
+.note{background:#FFF6E5;border:1px solid #E8D5A8;border-radius:9px;padding:11px;margin-top:14px;font-size:13px;line-height:1.65;color:#6B5A2E}
+code{font-size:12px;background:var(--line-2);padding:1px 5px;border-radius:4px;word-break:break-all}
+
+#sheetprint{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff}
+  #app,.sheet,.toast,.gate{display:none!important}
+  #sheetprint{display:block}
+  #sheetprint img{display:block;width:210mm;height:auto;break-after:page;page-break-after:always}
+  #sheetprint img:last-child{break-after:auto;page-break-after:auto}
+}
+
+/* ═══════════════════════════════════════════════
+   ຈໍຄອມ — ຈັດຂະໜາດ ແລະ ຕຳແໜ່ງໃຫ້ອ່ານງ່າຍ
+   ═══════════════════════════════════════════════ */
+@media(min-width:841px){
+  main{margin-inline:auto;max-width:none;padding:22px 26px 34px}
+
+  /* ຟອມ — ເຕັມພື້ນທີ່ ບໍ່ໃຫ້ມີບ່ອນຫວ່າງ */
+  .view.on#v-add{
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);
+    gap:16px;align-items:stretch;
+    min-height:calc(100vh - var(--hh,86px) - 82px);
+  }
+  .view.on#v-add > .card{margin-top:0;max-width:none}
+  .view.on#v-add > :nth-child(1){grid-column:1;display:flex;flex-direction:column}
+  .view.on#v-add > :nth-child(1) > label.f:last-of-type{flex:1;display:flex;flex-direction:column}
+  .view.on#v-add > :nth-child(1) textarea.input{flex:1;min-height:90px}
+  .view.on#v-add > :nth-child(2){grid-column:2;display:flex;flex-direction:column}
+  .view.on#v-add #todaylist{flex:1}
+  .view.on#v-add .tstats div{padding:18px 8px}
+  .view.on#v-add .tstats b{font-size:34px}
+  .view.on#v-add .tstats span{font-size:13px}
+  #sidecard{align-self:stretch}
+  /* ── ລາຍຊື່: ຕົວກັ່ນຕອງຊ້າຍ + ຜົນລັບຂວາ ── */
+  .view.on#v-list{
+    display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2.4fr);
+    grid-template-rows:auto 1fr;
+    gap:16px;align-items:stretch;
+    min-height:calc(100vh - var(--hh,86px) - 82px);
+  }
+  /* 1 = ແຖບຕົວເລກ+ເດືອນ, 2 = ກ່ອງຄົ້ນຫາ, 3 = ລາຍຊື່ */
+  .view.on#v-list > :nth-child(1){grid-column:1;grid-row:1;margin:0;flex-direction:column;align-items:stretch;gap:12px;padding:18px 20px}
+  .view.on#v-list > :nth-child(1) b{font-size:40px;line-height:1.1}
+  .view.on#v-list > :nth-child(1) select{width:100%;max-width:none;padding:12px 13px;font-size:16px}
+  .view.on#v-list > :nth-child(2){grid-column:1;grid-row:2;margin-top:0;align-self:stretch;display:flex;flex-direction:column}
+  .view.on#v-list > :nth-child(2) .input{padding:15px 15px;font-size:17px}
+  .view.on#v-list > :nth-child(2) .seg button{padding:14px 6px;font-size:16px}
+  .view.on#v-list > :nth-child(3){grid-column:2;grid-row:1 / -1;margin-top:0;align-self:stretch;display:flex;flex-direction:column}
+  .view.on#v-list > :nth-child(3) > div{flex:1;display:flex;flex-direction:column}
+  .view.on#v-list > :nth-child(3) .empty{margin:auto;font-size:17px}
+  .view.on#v-list .item{padding:15px 12px}
+  .view.on#v-list .tag{width:48px;height:48px;font-size:15px}
+  .view.on#v-list .item .nm{font-size:17px}
+  .view.on#v-list .item .ph{font-size:14.5px}
+
+  /* ສະຫຼຸບ + ຜູ້ດູແລ — 3 ຖັນແບບ dashboard (ກຳນົດຕຳແໜ່ງດ້ວຍ class: span2 / span3 / rows2) */
+  .view.on#v-sum .sumtabs{max-width:460px}
+  .sumpane,.view.on#v-admin{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;align-items:stretch;
+  }
+  .sumpane > .card,.view.on#v-admin > .card{margin-top:0;display:flex;flex-direction:column;min-width:0}
+  .sumpane .empty,.view.on#v-admin .empty{margin:auto;font-size:16px}
+  .span2{grid-column:span 2}
+  .span3{grid-column:1/-1}
+  .rows2{grid-row:span 2}
+  .overview .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .overview .filters{max-width:700px}
+  .overview .exrow{max-width:560px}
+  .view.on#v-sum .bignum b{font-size:64px}
+  .view.on#v-sum .bignum span{font-size:16px}
+  .view.on#v-sum .stat{padding:18px 12px}
+  .view.on#v-sum .stat b{font-size:32px}
+  .view.on#v-sum .stat span{font-size:13px}
+  .view.on#v-sum .plots{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:11px}
+
+  /* ຜູ້ດູແລ — ໝາຍເຫດເຕັມແຖວ · ໂຄງການ|ສະຖານະ|ຊ່ອງທາງ · ສ້າງບັນຊີ|ລາຍຊື່ພະນັກງານ */
+  .view.on#v-admin > .card .grow{flex:1}
+  .view.on#v-admin #stafflist{flex:1}
+
+  /* ຫົວການ໌ດ — ຂີດສີສົ້ມນຳໜ້າ ໃຫ້ຫາງ່າຍ */
+  .card{padding:20px}
+  .eyebrow{
+    font-size:13px;color:var(--navy);letter-spacing:.01em;
+    padding-left:11px;position:relative;margin-bottom:15px;
+  }
+  .eyebrow::before{
+    content:"";position:absolute;left:0;top:2px;bottom:2px;
+    width:4px;border-radius:3px;background:var(--orange);
+  }
+
+  /* ຕົວເລກສະຫຼຸບ — ໃຫ້ອ່ານໄດ້ໄວ */
+  .bignum b{font-size:52px}
+  .stat{padding:13px 10px}
+  .stat b{font-size:25px}
+
+  /* ວັນທີ ແລະ ຊ່ອງສັ້ນ — ບໍ່ຕ້ອງເຕັມແຖວ */
+  #v-sum .filters .input{max-width:340px}
+
+  .item{padding:12px 10px}
+  .sheet>div{max-width:560px}
+}
+
+/* ═══════════════════════════════════════════════
+   ຈໍກາງ 841–1180px (ແທັບເລັດນອນ / ໂນດບຸກນ້ອຍ)
+   ຫຼຸດຈຳນວນຖັນລົງ ບໍ່ໃຫ້ຟອມ ແລະ ກຣາຟຖືກບີບ
+   ═══════════════════════════════════════════════ */
+@media(min-width:841px) and (max-width:1180px){
+  .view.on#v-add{grid-template-columns:minmax(0,1fr)}
+  .view.on#v-add > :nth-child(2){grid-column:1}
+  .view.on#v-list{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .view.on#v-list > :nth-child(1),.view.on#v-list > :nth-child(2),.view.on#v-list > :nth-child(3){grid-column:1;grid-row:auto}
+  .sumpane,.view.on#v-admin{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sumpane{grid-auto-flow:row dense}
+  .span2,.gonecard{grid-column:1/-1}
+  .rows2{grid-row:auto}
+  #sum-day .srccard{grid-column:1/-1}
+}
+
+/* Souksan edition */
+.userbox #recorder{width:180px;max-width:43vw;padding:5px 9px;min-height:34px;background:#fff;color:var(--navy)}
+.sale-summary{margin:12px 0}.sale-summary .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sale-summary .hint{margin-top:8px}
+#range-fields .input{width:100%;min-width:0}.sidefoot{font-weight:700}
+@media(max-width:840px){.pill.navy{font-size:14px}.pill.white{font-size:13px;padding:6px}.hlogo{height:56px}.userbox{max-width:50%}}
+
+/* V3 date selection and share caption */
+.date-multi-toggle{display:flex;align-items:center;gap:9px;font-weight:700;margin:8px 0 12px;cursor:pointer}
+.date-multi-toggle input,.date-tick input{accent-color:#16255a;width:18px;height:18px}
+.date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0;max-width:500px}
+.date-tick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border:1px solid #d9dde6;border-radius:8px;cursor:pointer;background:#fff;color:#16255a;font-weight:700}
+.date-tick:has(input:checked){background:#e9efff;border-color:#16255a}
+.date-selected{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.date-chip{font:inherit;font-size:12px;background:#edf1fa;color:#16255a;border:1px solid #c8d2e7;border-radius:8px;padding:6px 9px;cursor:pointer}
+.date-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;margin:12px 0}
+.date-counts>div{display:flex;justify-content:space-between;gap:5px;border:1px solid #dce1eb;border-radius:8px;padding:8px;font-size:12px}
+#exText{white-space:pre-wrap;resize:vertical;min-height:100px}
+
+#recorder-dialog::backdrop{background:rgba(16,25,52,.65)}
+#sum-month .overview>.stats{grid-template-columns:repeat(3,minmax(0,1fr))}

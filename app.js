@@ -1489,7 +1489,7 @@ $("#btnProfSave").onclick=async()=>{
 
 // The public form uses a separate anonymous session and never attaches any data listener.
 $("#lnOpenOwner").onclick=()=>showGate("#gate");
-$("#lnBackIntake").onclick=()=>{ if(new URLSearchParams(location.search).get("return")==="team") location.replace("./?view=public"); else showPublicIntake(); };
+$("#lnBackIntake").onclick=()=>{ if(["team","full"].includes(new URLSearchParams(location.search).get("return"))) location.replace("./?view=public"); else showPublicIntake(); };
 let publicFirebase, unsubscribeIntake=null;
 function intakeFirebase(){
   if(!publicFirebase){
@@ -1701,6 +1701,7 @@ function applyRole(){
 onAuthStateChanged(auth,user=>{
   if(user && isOwner(user.email)){
     const p=new URLSearchParams(location.search);
+    if(p.get("return")==="full"){location.replace("./team.html"+(p.get("tab")==="list"?"?tab=list":""));return;}
     if(p.get("return")==="team"){
       location.replace("./?view=team"+(p.get("tab")==="list"?"&tab=list":""));
       return;
@@ -1752,6 +1753,6 @@ onAuthStateChanged(auth,user=>{
     closeEx();clearExport();$("#exText").value="";
     if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value="";
-    if(location.hash==="#owner" || new URLSearchParams(location.search).get("return")==="team")showGate("#gate");else showPublicIntake();
+    if(location.hash==="#owner" || ["team","full"].includes(new URLSearchParams(location.search).get("return")))showGate("#gate");else showPublicIntake();
   }
 });
