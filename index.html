@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261217-sales2">
+<meta name="ln-build" content="20261217-sales3">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -18,19 +18,44 @@
 </script>
 <script id="direct-native-install">(() => {
   const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
+  const ua=navigator.userAgent || "";
+  const android=/Android/i.test(ua) || /Android/i.test((navigator.userAgentData || {}).platform || "");
+  const embedded=/; wv\)|\bFBAN\b|FBAV|Instagram|Line\/|WhatsApp/i.test(ua);
+  const byId=id=>document.getElementById(id);
+  let showSteps=false, waitingForSystem=false;
+  function help(message) {
+    note = message || "";
+    showSteps = android;
+    render();
+  }
   const installedText = "ຕິດຕັ້ງແລ້ວ";
   const unavailable = "ເບຣົາເຊີນີ້ຍັງເປີດໜ້າຕິດຕັ້ງບໍ່ໄດ້";
   let pending = null, busy = false, installed = mode.matches || navigator.standalone === true, note = "";
   function render() {
     const button = document.getElementById("home-install-open"), status = document.getElementById("home-install-status");
     if (button) button.disabled = busy;
+    if (android && button) {
+      const steps=byId("android-install-guide"), toggle=byId("android-install-help");
+      const visible=showSteps && !installed;
+      button.disabled=busy || installed || waitingForSystem;
+      button.textContent=installed ? "✓ "+installedText : busy || waitingForSystem ? "ກຳລັງຕິດຕັ້ງ…" : "↓ ຕິດຕັ້ງແອັບ";
+      steps.hidden=!visible;
+      toggle.hidden=installed;
+      toggle.setAttribute("aria-expanded",String(visible));
+      toggle.textContent=visible ? "ປິດຄຳແນະນຳ" : "ວິທີເພີ່ມໃສ່ໜ້າຈໍ";
+      byId("android-in-app").hidden=!embedded;
+      if(installed)status.hidden=true;
+      if(visible && pending && !note)note="ພ້ອມແລ້ວ · ກົດຕິດຕັ້ງແອັບອີກຄັ້ງ";
+    }
     if (status) {
-      status.textContent = installed ? installedText : note;
+      status.textContent = installed ? (android ? "" : installedText) : note;
       status.hidden = !status.textContent;
     }
   }
   function markInstalled() {
     installed = true;
+    waitingForSystem=false;
+    showSteps=false;
     pending = null;
     note = "";
     render();
@@ -52,11 +77,16 @@
       render();
       return;
     }
-    if (!pending && typeof navigator.install !== "function") {
-      note = unavailable;
+    if (android && /^#k=/.test(location.hash)) {
+      note="ກະລຸນາລໍຖ້າໃຫ້ລາຍຊື່ໂຫຼດແລ້ວກ່ອນ";
       render();
       return;
     }
+    if (!pending && typeof navigator.install !== "function") {
+      help(android ? "" : unavailable);
+      return;
+    }
+    showSteps=false;
     const request = pending;
     pending = null;
     busy = true;
@@ -66,14 +96,21 @@
       if (request) {
         const result = await request.prompt();
         const choice = result && result.outcome ? result : await request.userChoice;
-        if (choice && choice.outcome === "accepted") markInstalled();
-        else note = "ຍັງບໍ່ໄດ້ຕິດຕັ້ງ";
+        if (choice && choice.outcome === "accepted") {
+          if(!android)markInstalled();
+          else if(!installed){
+            waitingForSystem=true;
+            window.setTimeout(()=>{
+              if(!installed){waitingForSystem=false;help("ກວດເບິ່ງໄອຄອນ U-SABAI ຢູ່ໜ້າຈໍ ຫຼື ລາຍການແອັບ");}
+            },12000);
+          }
+        } else help("ຍັງບໍ່ໄດ້ຕິດຕັ້ງ");
       } else {
         await navigator.install();
         markInstalled();
       }
     } catch (_) {
-      note = unavailable;
+      help(android ? "" : unavailable);
     } finally {
       busy = false;
       render();
@@ -81,10 +118,15 @@
   }
   document.addEventListener("click", (event) => {
     if (event.target && event.target.id === "home-install-open") install();
+    if (android && event.target && event.target.id === "android-install-help") {
+      if(/^#k=/.test(location.hash)){note="ກະລຸນາລໍຖ້າໃຫ້ລາຍຊື່ໂຫຼດແລ້ວກ່ອນ";render();return;}
+      showSteps=!showSteps;
+      note="";
+      render();
+    }
   });
   document.addEventListener("DOMContentLoaded", render);
-  const ua = navigator.userAgent || "", platform = navigator.userAgentData && navigator.userAgentData.platform;
-  if ((/Android/i.test(ua) || /Android/i.test(platform || "")) && "serviceWorker" in navigator) navigator.serviceWorker.register("./install-sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
+  if (android && "serviceWorker" in navigator) navigator.serviceWorker.register("./install-sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
   });
 })();
 </script>
@@ -220,12 +262,20 @@
   #souksan-install .si-help { text-align: start; background: #f0f4fa; border-radius: 12px; padding: 10px 12px; }
 </style>
 <style>@media (max-width: 480px){.exrow{flex-wrap:wrap}.exrow .report-text-btn{flex:1 0 100%}}</style>
-<style>  #home-install-entry[hidden]{display:none!important}
+<style>
+  #home-install-entry [hidden]{display:none!important}
+  #android-install-help{border:0;background:transparent;min-height:44px;padding:6px 10px;color:#224e87;font:inherit;font-size:14px;text-decoration:underline}
+  #android-install-guide{margin-top:10px;max-width:520px;border-radius:14px;background:#f1f5fc;color:#16255a;line-height:1.7;padding:14px;text-align:left;font-size:14px;overflow-wrap:anywhere}
+  #android-install-guide ol{padding-left:22px;margin:8px 0}
+  #android-install-guide li{margin:5px 0}
+  #android-install-guide p{margin:6px 0 0;font-size:13px}
+  #android-in-app{color:#833d00}
+  #home-install-entry[hidden]{display:none!important}
   #home-install-entry{display:flex;justify-content:flex-start}
   #home-install-open{min-height:40px;font:inherit;font-weight:700;font-size:13px;border:1px solid #d7e1f4;border-radius:10px;padding:6px 11px;color:#172949;background:#f4f7fe;cursor:pointer}
   #home-install-status{margin:8px 0 0} #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
 </style>
-<meta name="home-install-revision" content="v2-20261214">
+<meta name="home-install-revision" content="v3-20261217">
 <style id="desktop-workspace">
 @media screen and (min-width:1024px){
  #app>main{width:100%;max-width:none;min-width:0;padding:clamp(20px,2.15vw,42px);min-height:calc(100vh - var(--hh,86px))}
@@ -443,7 +493,18 @@
 
     <section class="view" id="v-admin">
       <div class="card span2" id="home-install-entry"><div><button class="btn" type="button" id="home-install-open">↓ ຕິດຕັ້ງແອັບ</button>
-        <p class="hint" id="home-install-status" role="status" aria-live="polite" hidden></p></div></div>
+        <button type="button" id="android-install-help" hidden aria-controls="android-install-guide" aria-expanded="false">ວິທີເພີ່ມໃສ່ໜ້າຈໍ</button>
+        <p class="hint" id="home-install-status" role="status" aria-live="polite" hidden></p>
+        <section id="android-install-guide" hidden aria-label="ວິທີເພີ່ມໃສ່ໜ້າຈໍ">
+          <strong>ເພີ່ມ U-SABAI ໃສ່ໜ້າຈໍ Android</strong>
+          <p id="android-in-app" hidden>ຖ້າເປີດຈາກແຊັດ ໃຫ້ເປີດລິ້ງທີມເດີມໃນ Chrome ກ່ອນ.</p>
+          <ol>
+            <li>ເປີດເມນູ <b>⋮</b> ໃນ Chrome</li>
+            <li>ເລືອກ <b>ຕິດຕັ້ງ ແລະ ສ້າງທາງລັດ</b> ຫຼື <b>ເພີ່ມໃສ່ໜ້າຈໍຫຼັກ</b> (Add to Home screen)</li>
+            <li>ກົດ <b>ຕິດຕັ້ງ</b> (Install) ຫຼື <b>ສ້າງທາງລັດ</b> (Create shortcut) ແລ້ວຢືນຢັນ</li>
+          </ol>
+          <p>ຖ້າບໍ່ເຫັນເມນູນີ້ ໃຫ້ເປີດລິ້ງທີມເດີມໃນ Chrome ໂໝດປົກກະຕິ ຫຼື ອັບເດດ Chrome.</p>
+        </section></div></div>
       <div class="card span3">
         <p class="eyebrow">ໝາຍເຫດແຖບສີສົ້ມດ້ານເທິງ (ທຸກຄົນເຫັນ)</p>
         <textarea class="input" id="ad-banner" placeholder="ເຊັ່ນ: ເດືອນນີ້ເປົ້າໝາຍ 30 ລູກຄ້າ — ຢ່າລືມບັນທຶກທຸກເບີ"></textarea>
