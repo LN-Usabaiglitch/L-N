@@ -71,7 +71,7 @@ function shareCaption(period, total) {
 }
 
 // ln-standard.js
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, addDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -566,6 +566,7 @@ function resetAddForm() {
   showDupNote();
 }
 $("#btnAdd").onclick = async () => {
+  if(workMode && !teamReady) return;
   var _a;
   if (saving || !connected) return;
   const recorder = currentRecorder();
@@ -627,7 +628,7 @@ $("#btnAdd").onclick = async () => {
     toast(e.code === "permission-denied" ? "ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່" : writeErr(e));
   } finally {
     saving = false;
-    btn.disabled = false;
+    btn.disabled = workMode && !teamReady;
   }
 };
 $("#q").addEventListener("input", renderList);
@@ -1817,6 +1818,8 @@ try {
 setDeviceBanner(LS.get("ln_template_banner") || "");
 const viewParams = new URLSearchParams(location.search);
 const teamRequested = viewParams.get("view")==="team";
+const workMode=viewParams.get("view")==="work";
+const workKey=workMode ? location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/)?.[1] : null;
 const publicRequested = viewParams.get("view")==="public";
 const teamTab = viewParams.get("tab")==="list" ? "list" : "sum";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
@@ -1842,8 +1845,9 @@ function openRequestedTab(){
 function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
   teamReady=true;
+  if(workMode) $("#btnAdd").disabled=false;
   setSearchMode(true);
-  showListStatus("ຂໍ້ມູນ L‑N", true);
+  showListStatus("ຂໍ້ມູນ L‑N", !workMode);
   repaintCustomers();
 }
 function setSearchMode(privateMode){
@@ -1856,22 +1860,15 @@ function clearTeam(){
   stopPrivate.forEach(f=>f());stopPrivate=[];
   const wasReady=teamReady;
   realCustomers=[];privateReceipts=[];customersReady=false;receiptsReady=false;teamReady=false;
+  if(workMode) $("#btnAdd").disabled=true;
   if(wasReady){setSearchMode(false); $("#q").value=""; $("#sheet").classList.remove("on");$("#roBox").textContent=""; closeEx();
     clearExport(); $("#exImg").removeAttribute("src"); $("#exText").value=""; if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value=""; repaintCustomers();}
 }
-if(!publicRequested){
-  const ownerApp=initializeApp(FIREBASE_CONFIG), ownerAuth=getAuth(ownerApp);
-  const privateDb=initializeFirestore(ownerApp,{localCache:memoryLocalCache()});
-  onAuthStateChanged(ownerAuth,user=>{
-    clearTeam();
-    if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
-      showListStatus(maskedStatus);
-      return;
-    }
+function watchRealRecords(privateDb){
     const cycle=teamCycle;
     showListStatus(maskedStatus);
-    const refused=()=>{if(cycle!==teamCycle)return;clearTeam();showListStatus(maskedStatus);};
+    const refused=()=>{if(cycle!==teamCycle)return;clearTeam();showListStatus(workMode ? "ລິ້ງວຽກນີ້ບໍ່ສາມາດເປີດລາຍຊື່ໄດ້" : maskedStatus);};
     const rows=snap=>snap.docs.map(x=>({...x.data(),id:x.id}));
     stopPrivate.push(
       onSnapshot(collection(privateDb,"customers"),{includeMetadataChanges:true},snap=>{
@@ -1883,11 +1880,32 @@ if(!publicRequested){
         privateReceipts=rows(snap);receiptsReady=true;maybeTeamReady();
       },refused)
     );
+}
+if(workMode){
+  (async()=>{
+    if(!workKey) throw Error("missing work link");
+    const u=await publicSession();
+    await setDoc(doc(db,"ln_work_grants",u.uid),{key:workKey});
+    watchRealRecords(db);
+  })().catch(()=>{
+    clearTeam();
+    showListStatus("ລິ້ງວຽກນີ້ບໍ່ສາມາດເປີດລາຍຊື່ໄດ້");
+  });
+}else if(!publicRequested){
+  const ownerApp=initializeApp(FIREBASE_CONFIG), ownerAuth=getAuth(ownerApp);
+  const privateDb=initializeFirestore(ownerApp,{localCache:memoryLocalCache()});
+  onAuthStateChanged(ownerAuth,user=>{
+    clearTeam();
+    if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
+      showListStatus(maskedStatus);
+      return;
+    }
+    watchRealRecords(privateDb);
   });
 }
 openRequestedTab();
 connected = true;
-$("#btnAdd").disabled = false;
+$("#btnAdd").disabled = workMode;
 showApp();
 afterListChange();
 let seed={};
