@@ -1922,6 +1922,75 @@ setDeviceBanner(LS.get("ln_template_banner") || "");
 const teamTab = viewParams.get("tab")==="sum" ? "sum" : "list";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
 let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
+const teamBell = (() => {
+  const button=$("#ln-team-bell"), badge=$("#ln-team-bell-count"), dialog=$("#ln-team-bell-dialog");
+  if (!button || !badge || !dialog) return { sync(){}, clear(){} };
+  const list=$("#ln-team-bell-list"), summary=$("#ln-team-bell-summary");
+  const key="ln-sales-receipts-seen-v1", title="ແຈ້ງເຕືອນລູກຄ້າໃໝ່";
+  const read = () => {
+    const raw=LS.get(key);
+    return raw!==null && /^\d+\.\d{9}$/.test(raw) ? raw : null;
+  };
+  const empty="000000000000.000000000";
+  const stamp = t => Number.isSafeInteger(t?.seconds) && t.seconds>0
+    ? String(t.seconds).padStart(12,"0")+"."+String(t.nanoseconds||0).padStart(9,"0") : null;
+  let seen=read(), snapshot=[], unread=[];
+  const render = () => {
+    unread=snapshot.filter(entry=>entry.at>seen);
+    badge.hidden=unread.length===0;
+    badge.textContent=unread.length>99?"99+":String(unread.length);
+    button.setAttribute("aria-label",unread.length ? title+" · "+unread.length+" ລາຍການ" : title);
+  };
+  const mark = value => { seen=value; LS.set(key,value); };
+  function sync(receipts){
+    if (!workMode || !teamReady) return;
+    snapshot=receipts.map(row=>({row,at:stamp(row.createdAt)})).filter(e=>e.at)
+      .sort((a,b)=> b.at.localeCompare(a.at));
+    if (seen===null) mark(snapshot[0]?.at||empty);
+    button.hidden=false;
+    render();
+  }
+  function clear(){
+    button.hidden=true; badge.hidden=true; badge.textContent="";
+    snapshot=[]; unread=[]; list.textContent=""; summary.textContent="";
+    if(dialog.open) dialog.close();
+  }
+  button.addEventListener("click",()=>{
+    if(!workMode || !teamReady) return;
+    if(typeof dialog.showModal!=="function"){
+      openList();
+    }else{
+      list.textContent="";
+      summary.textContent=unread.length ? unread.length+" ລາຍການໃໝ່" : "ບໍ່ມີລາຍການໃໝ່";
+      for(const {row} of (unread.length ? unread : snapshot).slice(0,20)){
+        const li=document.createElement("li");
+        li.textContent=[row.name || "ລູກຄ້າ",row.plot,row.date].filter(Boolean).join(" · ");
+        list.appendChild(li);
+      }
+      dialog.showModal();
+    }
+    const latest=snapshot[0]?.at;
+    if(latest && latest>seen) mark(latest);
+    render();
+  });
+  function openList(){
+    $("#q").value="";
+    $("#m-month").value="all";
+    $("#l-status").value="all";
+    listFilter="all";
+    if(dialog.open) dialog.close();
+    renderList();
+    $('#nav [data-v=list]').click();
+  }
+  $("#ln-team-bell-go").addEventListener("click",openList);
+  window.addEventListener("storage",e=>{
+    if(e.key!==key || !workMode || !teamReady) return;
+    const next=read();
+    if(next!==null && next>seen){ seen=next; render(); }
+  });
+  return { sync, clear };
+})();
+
 const listStatus=$("#ln-list-view-status"), listLink=$("#ln-list-view-link");
 const maskedStatus="ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ";
 function showListStatus(status, canEdit=false){
@@ -1944,6 +2013,7 @@ function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
   const firstLoad=!teamReady;
   teamReady=true;
+  teamBell.sync(privateReceipts);
   if(workMode) {
     $("#btnAdd").disabled=saving;
     $("#ln-info").hidden=true;
@@ -1968,6 +2038,7 @@ function setSearchMode(privateMode){
   field.setAttribute("aria-label",text);field.placeholder=text;
 }
 function clearTeam(){
+  teamBell.clear();
   document.documentElement.removeAttribute("data-team-ready");
   teamCycle++;
   archiveCounts.clear();

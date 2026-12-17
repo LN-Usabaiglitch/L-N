@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261218-save-feedback1">
+<meta name="ln-build" content="20261218-team-bell1">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -340,6 +340,16 @@
 @keyframes customer-save-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#btnAdd[data-save-state="busy"]::before{animation:none}#btnAdd:not(:disabled):active{transform:none}}
 </style>
+<style id="ln-team-bell-style">
+#ln-team-bell[hidden]{display:none!important}
+#ln-team-bell{flex:none;position:relative;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #dce5f0;border-radius:14px;background:#fff;color:#193861;cursor:pointer}
+#ln-team-bell:focus-visible{outline:3px solid #4985ca;outline-offset:2px}
+#ln-team-bell-count{position:absolute;inset-block-start:-4px;inset-inline-end:-5px;min-width:20px;padding:1px 4px;border:2px solid #fff;border-radius:999px;background:#b62234;color:#fff;font:bold 12px/16px system-ui}
+#ln-team-bell-dialog{width:min(90vw,420px);max-height:80vh;overflow:auto;border:0;border-radius:16px;padding:20px;color:#1b2d4a;box-shadow:0 12px 60px #0005}
+#ln-team-bell-dialog::backdrop{background:#0005}
+#ln-team-bell-list{padding-inline-start:22px;overflow-wrap:anywhere}
+#ln-team-bell-list li{padding:5px 0}
+</style>
 </head>
 <body>
 
@@ -427,6 +437,10 @@
       <span class="pill white">U-SABAI LAND AND HOUSE</span>
     </div>
     <div class="userbox"><span class="role">ຜູ້ບັນທຶກ · 5 ນາທີ</span><select id="recorder" aria-label="ຜູ້ບັນທຶກ" class="input"><option value="">ເລືອກຊື່</option></select><button class="linkbtn" id="manage-recorders">+ ເພີ່ມຜູ້ບັນທຶກ</button></div>
+    <button type="button" id="ln-team-bell" aria-label="ແຈ້ງເຕືອນລູກຄ້າໃໝ່" aria-haspopup="dialog" aria-controls="ln-team-bell-dialog" hidden>
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+  <span id="ln-team-bell-count" aria-hidden="true" hidden></span>
+</button>
     <div class="banner hide" id="banner"></div>
     
   </header>
@@ -729,6 +743,12 @@
 </dialog>
 
 
+<dialog id="ln-team-bell-dialog" aria-labelledby="ln-team-bell-title">
+  <h3 id="ln-team-bell-title">ລາຍການລູກຄ້າລ່າສຸດ</h3>
+  <p id="ln-team-bell-summary"></p>
+  <ul id="ln-team-bell-list"></ul>
+  <div class="row"><button type="button" class="btn" id="ln-team-bell-go">ເບິ່ງລາຍຊື່</button><form method="dialog"><button class="btn" value="close">ປິດ</button></form></div>
+</dialog>
 <dialog id="report-text-dialog" aria-labelledby="report-text-title" style="border:0;border-radius:16px;padding:22px;width:min(90vw,480px);box-shadow:0 12px 60px #0005;color:var(--ink)">
   <h3 id="report-text-title" style="margin:0 0 10px">ຂໍ້ຄວາມລາຍງານ</h3>
   <textarea class="input" id="report-text-value" rows="4" readonly aria-labelledby="report-text-title"></textarea>
@@ -754,6 +774,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261218-save-feedback1"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261218-team-bell1"></script>
 </body>
 </html>
