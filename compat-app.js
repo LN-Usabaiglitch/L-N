@@ -73,6 +73,17 @@ function shareCaption(period, total) {
 // ln-standard.js
 import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where, getDocsFromServer, getCountFromServer, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
+let teamProjectChoices = [];
+const projectName = v => typeof v==="string" ? v.trim().replace(/\s+/g," ").normalize("NFC") : "";
+const projectKey = v => projectName(v).toLowerCase();
+const uniqueProjects = labels => {
+  const projects=new Map();
+  for(const label of labels){
+    const v=projectName(label),k=projectKey(v);
+    if(v && v.length<=80 && v!==NOPROJ && !["open","sold","all",ADDNEW,OTHERKEY].includes(v) && !projects.has(k)) projects.set(k,v);
+  }
+  return [...projects.values()];
+};
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var LS = {
@@ -389,8 +400,8 @@ function renderChips(box, selected, extras, otherOn) {
   const el = $(box);
   if (!el) return;
   selected = selected || [];
-  const list = [...PROJECTS, ...(extras || []).filter((p) => p && !PROJECTS.includes(p))];
-  el.innerHTML = list.map((p) => '<button type="button" class="chipbtn" data-p="'.concat(esc(p), '" aria-pressed="').concat(selected.includes(p), '">').concat(esc(p), "</button>")).join("") + '<button type="button" class="chipbtn other" data-p="'.concat(OTHERKEY, '" aria-pressed="').concat(!!otherOn, '">+ ອື່ນໆ (ພິມເອງ)</button>');
+  const list = box==="#a-projects" ? uniqueProjects([...selected,...PROJECTS,...teamProjectChoices,...(extras||[])]) : [...PROJECTS, ...(extras || []).filter((p) => p && !PROJECTS.includes(p))];
+  el.innerHTML = list.map((p) => '<button type="button" class="chipbtn" data-p="'.concat(esc(p), '" aria-pressed="').concat(selected.includes(p), '">').concat(esc(p), "</button>")).join("") + '<button type="button" class="chipbtn other" data-p="'.concat(OTHERKEY, '" aria-pressed="').concat(!!otherOn, '">',box==="#a-projects"?"+ ເພີ່ມໂຄງການ":"+ ອື່ນໆ (ພິມເອງ)","</button>");
 }
 var chipBtns = (box) => [...$(box).querySelectorAll(".chipbtn")];
 var chipsSelected = (box) => chipBtns(box).filter((b) => b.getAttribute("aria-pressed") === "true" && b.dataset.p !== OTHERKEY).map((b) => b.dataset.p);
@@ -402,18 +413,49 @@ function bindChips(box, other) {
     const on = b.getAttribute("aria-pressed") !== "true";
     b.setAttribute("aria-pressed", String(on));
     if (b.dataset.p === OTHERKEY) {
+      if(box==="#a-projects") $("#a-project-add-choice")?.classList.toggle("hide",!on);
       $(other).classList.toggle("hide", !on);
       if (on) $(other).focus();
     }
   });
 }
+function rememberProjectChoices(names){
+  PROJECTS=uniqueProjects([...PROJECTS,...names]);
+  saveDeviceCatalog();
+}
+function addProjectChoice(){
+  const field=$("#a-project-other");
+  const next=uniqueProjects([field.value])[0];
+  if(!next){toast("ກະລຸນາໃສ່ຊື່ໂຄງການ");field.focus();return;}
+  const choice=uniqueProjects([...PROJECTS,...teamProjectChoices,next]).find(v=>projectKey(v)===projectKey(next));
+  const selected=uniqueProjects([...chipsSelected("#a-projects"),choice]);
+  const hint=selected.join("\n");
+  if(hint.length>80){toast("ຊື່ໂຄງການທີ່ເລືອກຍາວເກີນ 80 ຕົວອັກສອນ");return;}
+  rememberProjectChoices([choice]);
+  field.value="";
+  field.classList.add("hide");
+  $("#a-project-add-choice")?.classList.add("hide");
+  dirty=true;
+  renderChips("#a-projects",selected,selected,false);
+  renderProjects();
+  chipBtns("#a-projects").find(b=>b.dataset.p===choice)?.focus();
+  toast("ເພີ່ມ ແລະເລືອກໂຄງການແລ້ວ ✓");
+}
+function confirmedProjectChoices(customers,receipts){
+  return uniqueProjects([
+    ...receipts.slice().sort((a,b)=>(Number(b.createdAt?.seconds)||0)-(Number(a.createdAt?.seconds)||0)).flatMap(r=>typeof r.plot==="string" ? r.plot.split("\n") : []),
+    ...customers.filter(r=>!r.deleted).sort((a,b)=>String(b.lastDate||b.date||"").localeCompare(String(a.lastDate||a.date||""))).flatMap(projOf)
+  ]).slice(0,50);
+}
 function chipsValue(box, other) {
   const sel = chipsSelected(box);
   const typed = otherIsOn(box) ? $(other).value.trim().replace(/\s+/g, " ") : "";
   if (typed && typed !== NOPROJ && !sel.includes(typed)) sel.push(typed);
+  if (box==="#a-projects") return uniqueProjects(sel.map(v=>[...PROJECTS,...teamProjectChoices].find(x=>projectKey(x)===projectKey(v))||v));
   return sel;
 }
 function resetChips(box, other) {
+  if(box==="#a-projects") $("#a-project-add-choice")?.classList.add("hide");
   renderChips(box, [], [], false);
   $(other).value = "";
   $(other).classList.add("hide");
@@ -431,6 +473,12 @@ async function pendingPick(kind, sel, input) {
 renderChips("#a-projects");
 renderChips("#e-projects");
 bindChips("#a-projects", "#a-project-other");
+$("#a-project-add-choice")?.addEventListener("click",addProjectChoice);
+$("#a-project-other").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !e.isComposing && $("#a-project-add-choice") && !$("#a-project-add-choice").classList.contains("hide")){
+    e.preventDefault();addProjectChoice();
+  }
+});
 bindChips("#e-projects", "#e-project-other");
 fillStatusSel("#a-status", defStatus(), { withAdd: true });
 fillStatusSel("#e-status", defStatus(), { withAdd: true });
@@ -659,6 +707,7 @@ $("#btnAdd").onclick = async () => {
     confirmed = true;
     addFeedback("ok", "ບັນທຶກແລ້ວ ✓");
     if(workMode && !teamReady) return;
+    if (projects.some(v=>!PROJECTS.some(p=>projectKey(p)===projectKey(v))&&!teamProjectChoices.some(p=>projectKey(p)===projectKey(v)))) rememberProjectChoices(projects.filter(v=>!teamProjectChoices.some(p=>projectKey(p)===projectKey(v))));
     resetAddForm();
     dirty=false;
     if(workMode){
@@ -2014,6 +2063,7 @@ function maybeTeamReady(){
   const firstLoad=!teamReady;
   teamReady=true;
   teamBell.sync(privateReceipts);
+  if(workMode) teamProjectChoices=confirmedProjectChoices(realCustomers,privateReceipts);
   if(workMode) {
     $("#btnAdd").disabled=saving;
     $("#ln-info").hidden=true;
@@ -2039,6 +2089,11 @@ function setSearchMode(privateMode){
 }
 function clearTeam(){
   teamBell.clear();
+  if(teamProjectChoices.length){
+    const selected=chipsSelected("#a-projects").filter(p=>!teamProjectChoices.includes(p)||PROJECTS.includes(p));
+    teamProjectChoices=[];
+    renderChips("#a-projects",selected,selected,otherIsOn("#a-projects"));
+  }
   document.documentElement.removeAttribute("data-team-ready");
   teamCycle++;
   archiveCounts.clear();
