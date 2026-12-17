@@ -64,11 +64,11 @@ function selectedPeriodData(items2, timeline2, dates, projOf2, who2, noProject) 
   return { ...D, days, counts, d: days[0] || "" };
 }
 function shareCaption(period, total) {
-  return ["ລາຍງານທົດລອງ — U-SABAI LAND AND HOUSE", period + " ລູກຄ້າ " + total + " ຄົນ"].join("\n");
+  return ["ລາຍງານລູກຄ້າ — U-SABAI LAND AND HOUSE", period + " ລູກຄ້າ " + total + " ຄົນ"].join("\n");
 }
 
 // app.js
-import {db, loadDemo, resetDemo, collection, addDoc, setDoc, updateDoc, doc, onSnapshot, query, where, serverTimestamp, arrayUnion, arrayRemove} from "./ln-demo-store.js?v=20261217a";
+import {db, loadDemo, collection, addDoc, setDoc, updateDoc, doc, onSnapshot, query, where, serverTimestamp, arrayUnion, arrayRemove} from "./ln-demo-store.js?v=20261217b";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -866,14 +866,14 @@ $("#btnDel").onclick = async () => {
   if (!editId || !needRecorder()) return;
   const id = editId, version = recorderVersion, cur = alive().find((x) => x.id === id);
   if (!cur || !official.some(row=>row.id===id&&!row.deleted)) return;
-  if (!confirm("ເຊື່ອງລາຍການນີ້? ປະຫວັດຍັງເກັບໄວ້.")) return;
+  if (!confirm("ລຶບລາຍການນີ້ອອກຈາກລາຍຊື່ ແລະ ລາຍງານບໍ?")) return;
   if (!sameRecorder(version)) return;
   const b = $("#btnDel");
   b.disabled = true;
   try {
     await updateDoc(doc(COL,id),{deleted:true,deletedAt:serverTimestamp(),deletedBy:actor()});
     closeSheet();
-    toast("ເຊື່ອງລາຍການແລ້ວ ✓");
+    toast("ລຶບລາຍການແລ້ວ ✓");
   } catch (e) {
     showErr("#editerr", e);
   } finally {
@@ -2045,7 +2045,7 @@ function openDemo(){
   const rows=snap=>snap.docs.map(x=>({...x.data(),id:x.id}));
   unsub=onSnapshot(COL,{includeMetadataChanges:true},snap=>{
     if(!valid(snap))return;
-    official=rows(snap);paintRecords();mark("customers");
+    official=rows(snap).filter(row=>!row.demoSeed && !/^demo-\d+$/.test(row.id));paintRecords();mark("customers");
   },guardedError);
   pendingUnsub=onSnapshot(query(collection(db,"ln_intake"),where("status","==","pending")),{includeMetadataChanges:true},snap=>{
     if(!valid(snap))return;
@@ -2076,10 +2076,4 @@ function openDemo(){
     mark("config");
   }, guardedError);
 }
-$("#demo-reset").onclick=()=>{
-  if(confirm("ລຶບສະເພາະລາຍການທົດລອງໃນເບຣົາເຊີນີ້ບໍ?"))resetDemo();
-};
-loadDemo().then(({seedCount})=>{
-  $("#demo-baseline").textContent="ຕົວຢ່າງ "+seedCount+" ລາຍການ";
-  openDemo();
-}).catch(connectionError);
+loadDemo().then(openDemo).catch(connectionError);

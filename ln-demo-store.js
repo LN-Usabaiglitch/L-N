@@ -17,12 +17,16 @@ export async function loadDemo(){
      customers[id]={name:"ລູກຄ້າຕົວຢ່າງ "+String(index).padStart(3,"0"),autoNum:index,phone,date:day,lastDate:day,by:"demo-recorder",status,history:[{d:day,t:index,st:status,by:"demo-recorder"}],demoSeed:true};
    }
  }
- const base={customers,ln_public_recorders:{"demo-recorder":{name:"ທີມຕົວຢ່າງ",active:true}},config:{app:{projects:["ໂຄງການຕົວຢ່າງ"],statuses:["ອື່ນໆ"]}},ln_intake:{}};
+ const base={customers,ln_public_recorders:{"demo-recorder":{name:"ທີມ L‑N",active:true}},config:{app:{projects:[],statuses:["ອື່ນໆ"]}},ln_intake:{}};
  data=base;
  try{
    const prior=JSON.parse(localStorage.getItem(key)||"null");
    if(prior?.customers&&prior?.config&&prior?.ln_public_recorders) data=prior;
  }catch(_){ }
+ const recorder=data.ln_public_recorders["demo-recorder"];
+ if(recorder?.name==="ທີມຕົວຢ່າງ")recorder.name="ທີມ L‑N";
+ const projects=data.config.app?.projects;
+ if(Array.isArray(projects)) data.config.app.projects=projects.filter(p=>p!=="ໂຄງການຕົວຢ່າງ");
  return {seedCount:n,today:today()};
 }
 export function resetDemo(){try{localStorage.removeItem(key);}catch(_){} location.reload();}
