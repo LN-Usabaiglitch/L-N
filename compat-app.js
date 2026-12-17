@@ -2,7 +2,7 @@ import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as i
 // ln-standard.js
 import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously, setPersistence, browserLocalPersistence, inMemoryPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeAuth, onAuthStateChanged, signInAnonymously, browserLocalPersistence, inMemoryPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ln-standard-report.js?v=1
 function eventKind(st) {
@@ -71,7 +71,7 @@ function shareCaption(period, total) {
 }
 
 // ln-standard.js
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where, getDocsFromServer, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where, getDocsFromServer, getCountFromServer, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -106,10 +106,9 @@ let workKey=viewParams.get("view")==="work" ? location.hash.match(/^#k=([A-Za-z0
 const remembered="ln-sales-device-v1";
 const workMode=!!workKey || LS.get(remembered)==="yes";
 var publicApp = initializeApp(FIREBASE_CONFIG,workMode?"ln-sales-device":"ln-template-public");
-var auth = getAuth(publicApp);
-var sessionReady = auth.authStateReady().then(() =>
-  setPersistence(auth,workMode?browserLocalPersistence:inMemoryPersistence)
-).catch(()=>setPersistence(auth,inMemoryPersistence));
+// Choose persistence before initialization so a second tab doesn't migrate the active session.
+var auth = initializeAuth(publicApp,{persistence:workMode?browserLocalPersistence:inMemoryPersistence});
+var sessionReady = auth.authStateReady();
 var db = initializeFirestore(publicApp, { localCache: memoryLocalCache() });
 var items = [];
 var staff = [];
@@ -894,14 +893,37 @@ function drawDatePicker() {
   }).join("");
   $("#d-selected").innerHTML = chosenDates().map((d) => '<button type="button" class="date-chip" data-remove-date="'.concat(d, '">').concat(d, " ×</button>")).join("") || "ກະລຸນາເລືອກວັນທີ";
 }
+const archiveCounts=new Map();
+function showDayInfo(D){
+  const hint=$("#ln-day-info");
+  if(!hint)return;
+  hint.hidden=true;
+  hint.textContent="";
+  if(!teamReady||D.days.length!==1)return;
+  const date=D.days[0], total=received[date];
+  if(!Number.isSafeInteger(total)||total<=D.all.length)return;
+  hint.hidden=false;
+  const text="ຮັບເຂົ້າ "+total+" ລາຍການ · ລູກຄ້າທີ່ຍັງໃຊ້ງານ "+D.all.length+" ຄົນ";
+  hint.textContent=text;
+  const cacheKey=[teamCycle,date,total,D.all.length,privateReceipts.length].join("/");
+  if(!archiveCounts.has(cacheKey)){
+    const archived=query(collection(db,"ln_intake"),where("date","==",date),where("status","==","archived"));
+    archiveCounts.set(cacheKey,getCountFromServer(archived).then(x=>x.data().count).catch(()=>null));
+  }
+  archiveCounts.get(cacheKey).then(count=>{
+    if(teamReady && count>0 && hint.textContent===text && chosenDates()[0]===date)
+      hint.textContent=text+" · ເກັບເຂົ້າຄັງແລ້ວ "+count+" ລາຍການ";
+  });
+}
 function renderDaily() {
   if (!dateInput.value) dateInput.value = today();
   drawDatePicker();
   const D = chosenData();
   refreshShare(D);
+  showDayInfo(D);
   showSales("#d-sales", D);
   const classified = teamReady || !D.all.length;
-  $("#d-total").innerHTML = nPeople(D.all.length);
+  $("#d-total").innerHTML = !teamReady && D.all.some(x=>x.status===maskedPending) ? D.all.length+" ລາຍການ" : nPeople(D.all.length);
   $("#d-caption").textContent = D.all.some(x=>x.status===maskedPending)
     ? "ລາຍການທີ່ບັນທຶກ · " + datePeriod(D)
     : D.days.length === 1 && D.d === today() ? "ລູກຄ້າໃນມື້ນີ້" : "ລູກຄ້າ · "+datePeriod(D);
@@ -1926,6 +1948,7 @@ function setSearchMode(privateMode){
 function clearTeam(){
   document.documentElement.removeAttribute("data-team-ready");
   teamCycle++;
+  archiveCounts.clear();
   $("#ln-info").hidden=false;
   $("#ln-info").textContent="ລິ້ງວຽກໃຊ້ບໍ່ໄດ້ · ກວດເນັດ ຫຼື ຂໍລິ້ງໃໝ່";
   $("#ln-details").checked=false;
@@ -2106,5 +2129,6 @@ onSnapshot(collection(db,"ln_public_received_daily"),{includeMetadataChanges:tru
   if(snap.metadata.hasPendingWrites || snap.metadata.fromCache)return;
   received=Object.fromEntries(snap.docs.filter(x=>isDay(x.id)).map(x=>[x.id,x.data().total]));
   if(!teamReady && !workMode) repaintCustomers();
+  else if(teamReady)showDayInfo(chosenData());
 },()=>{});
 fetch("ln-public-days.json?v=1").then(r=>r.ok?r.json():{}).then(x=>{seed=x;refreshApproved(approvedSnap);}).catch(()=>{});
