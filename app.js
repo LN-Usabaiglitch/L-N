@@ -1701,9 +1701,9 @@ function applyRole(){
 onAuthStateChanged(auth,user=>{
   if(user && isOwner(user.email)){
     const p=new URLSearchParams(location.search);
-    if(p.get("return")==="full"){location.replace("./?view=team"+(p.get("tab")==="list"?"&tab=list":""));return;}
+    if(p.get("return")==="full"){location.replace("./ln-team-app.html?mode=admin"+(p.get("tab")==="list"?"&tab=list":""));return;}
     if(p.get("return")==="team"){
-      location.replace("./?view=team"+(p.get("tab")==="list"?"&tab=list":""));
+      location.replace("./ln-team-app.html?mode=admin"+(p.get("tab")==="list"?"&tab=list":""));
       return;
     }
     showApp();

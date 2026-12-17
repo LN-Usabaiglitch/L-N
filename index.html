@@ -1,22 +1,18 @@
 <!DOCTYPE html>
 <html lang="lo">
 <head>
+<meta name="referrer" content="no-referrer">
+<meta name="ln-build" content="20261217-sales1">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
   var view=p.get("view"), tab=p.get("tab");
   var base=new URL("./",src);
-  if(view==="team"){
-    var target=new URL("./ln-team-app.html",base);
-    if(tab==="list")target.searchParams.set("tab","list");
-    target.searchParams.set("v","20261217-direct");
-    location.replace(target.href);return;
-  }
-  if(view==="work" && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash)){
+  if(view!=="public" && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash)){
     base.searchParams.set("view","work");
     base.hash=src.hash;
-  }
-  if(view==="public"){base.searchParams.set("view","public");if(tab==="list"||tab==="sum")base.searchParams.set("tab",tab);}
+  }else base.searchParams.set("view","public");
+  if(tab==="list"||tab==="sum")base.searchParams.set("tab",tab);
   if(base.href!==src.href){try{history.replaceState(history.state,"",base.href);}catch(_){}}
 })();
 </script>
@@ -304,6 +300,7 @@
   </aside>
 
   <main>
+    <p id="ln-info" role="status" hidden class="hint"></p>
     <section class="view on" id="v-add">
       <div class="card">
         <p class="eyebrow">ບັນທຶກລູກຄ້າໃໝ່</p>
@@ -312,7 +309,7 @@
           <label class="chk"><input type="checkbox" id="a-nophone"><span>ລູກຄ້າບໍ່ມີເບີໂທ (ເຂົ້າມາເບິ່ງດິນ)</span></label>
           <span class="dupnote hide" id="a-dup"></span></label>
         <label class="f"><span>ຊື່ລູກຄ້າ <span class="chip" id="a-hint">A1</span></span>
-          <input class="input" id="a-name" placeholder="ຮູ້ຊື່ແລ້ວພິມທັບລະຫັດໄດ້ເລີຍ"></label>
+          <input class="input" id="a-name" maxlength="100" placeholder="ຮູ້ຊື່ແລ້ວພິມທັບລະຫັດໄດ້ເລີຍ"></label>
         <label class="f"><span>ສະຖານະ</span>
           <select class="input" id="a-status"></select>
           <div class="addrow hide" id="a-status-add">
@@ -322,7 +319,7 @@
     <label class="f"><span>ຈຳນວນຕອນທີ່ຈອງ / ຂາຍ ໃນຄັ້ງນີ້</span><input class="input num" id="a-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" value="0"><small class="hint">ໃສ່ຈຳນວນເມື່ອຈອງ ຫຼື ເຮັດສັນຍາໃໝ່; 0 = ຕິດຕໍ່ທົ່ວໄປ (ບໍ່ນັບຊ້ຳ)</small></label>
         <div class="f"><span class="lab">ໂຄງການທີ່ລູກຄ້າສົນໃຈ <small>· ເລືອກໄດ້ຫຼາຍໂຄງການ</small></span>
           <div class="chips" id="a-projects" role="group" aria-label="ໂຄງການທີ່ລູກຄ້າສົນໃຈ"></div>
-          <input class="input hide" id="a-project-other" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ ຫຼື ສິ່ງທີ່ລູກຄ້າສົນໃຈ"></div>
+          <input class="input hide" id="a-project-other" maxlength="80" style="margin-top:8px" placeholder="ພິມຊື່ໂຄງການ ຫຼື ສິ່ງທີ່ລູກຄ້າສົນໃຈ"></div>
         <label class="f"><span>ເຫັນໂຄສະນາຈາກໃສ</span>
           <select class="input" id="a-source"></select>
           <div class="addrow hide" id="a-source-add">
@@ -336,7 +333,7 @@
             <select class="input num" id="a-d"></select>
           </div></label>
         <label class="f"><span>ໝາຍເຫດ</span>
-          <textarea class="input" id="a-note" placeholder="ເຊັ່ນ: ຖາມລາຄາຕອນໜ້າຕິດຖະໜົນ"></textarea></label>
+          <textarea class="input" id="a-note" maxlength="300" placeholder="ເຊັ່ນ: ຖາມລາຄາຕອນໜ້າຕິດຖະໜົນ"></textarea></label>
         <button class="btn orange" id="btnAdd" disabled>+ ເພີ່ມລູກຄ້າ</button>
       </div>
 
@@ -424,6 +421,12 @@
             <div class="stat"><b class="num" id="d-upd">0</b><span>ລູກຄ້າເກົ່າກັບມາ</span></div>
             <div class="stat sold"><b class="num" id="d-sold">0</b><span>ປິດຍອດຂາຍ</span></div>
             <div class="stat"><b class="num" id="d-nop">0</b><span>ບໍ່ມີເບີໂທ</span></div>
+          </div>
+          <div id="ln-share" hidden style="margin:16px 0;text-align:left">
+            <label><input type="checkbox" id="ln-details" autocomplete="off"> ລວມຊື່ ແລະ ເບີໂທ ສະເພາະທີມທີ່ມີສິດ</label>
+            <p id="ln-preview" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+            <button class="btn" id="ln-wa" style="background:#087451;color:white">ແຊຣ໌ໄປ WhatsApp</button>
+            <button class="btn ghost" id="ln-copy" style="margin-top:8px">ຄັດລອກລາຍງານ</button>
           </div>
           <div class="sale-summary" id="d-sales"></div><div class="exrow">
             <button class="btn" type="button" id="btnDayPdf">📄 ບັນທຶກ PDF</button>
@@ -588,6 +591,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261217-archive"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261217-sales1"></script>
 </body>
 </html>

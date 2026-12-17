@@ -2,11 +2,17 @@
 <html lang="lo">
 <head>
 <script id="ln-team-routing">
+
 (function(){
-  var src=new URL(location.href), base=new URL("./",src);
-  base.searchParams.set("view","team");
-  if(src.searchParams.get("tab")==="list")base.searchParams.set("tab","list");
-  try{history.replaceState(history.state,"",base.href);}catch(_){}
+  const src=new URL(location.href);
+  if(src.searchParams.get('mode')==='admin' && !src.hash) return;
+  const dest=new URL('./',src);
+  const work=src.searchParams.get('view')!=='public' && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash);
+  dest.searchParams.set('view',work?'work':'public');
+  if(work) dest.hash=src.hash;
+  const tab=src.searchParams.get('tab');
+  if(['list','sum'].includes(tab)) dest.searchParams.set('tab',tab);
+  location.replace(dest.href);
 })();
 </script>
 <script id="direct-native-install">(() => {

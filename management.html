@@ -2,10 +2,15 @@
 <html lang="lo"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="canonical" href="https://ln-usabaiglitch.github.io/L-N/">
 <title>U-SABAI LAND AND HOUSE</title><script>(function(){
-  var source=new URL(location.href), next=new URL("./",source);var view=source.searchParams.get("view");
-  if(view==="team"||view==="public")next.searchParams.set("view",view);
-  if(view&&source.searchParams.get("tab")==="list")next.searchParams.set("tab","list");
-  location.replace(next.href);
+  const src=new URL(location.href);
+  if(src.pathname.endsWith('/owner-console.html') && src.searchParams.get('mode')==='admin') return;
+  const dest=new URL('./',src);
+  const work=src.searchParams.get('view')!=='public' && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash);
+  dest.searchParams.set('view',work?'work':'public');
+  if(work) dest.hash=src.hash;
+  const tab=src.searchParams.get('tab');
+  if(['list','sum'].includes(tab)) dest.searchParams.set('tab',tab);
+  location.replace(dest.href);
 })();</script>
 <noscript><meta http-equiv="refresh" content="0; url=./"></noscript></head>
 <body><a href="./">ເປີດ L-N</a></body></html>

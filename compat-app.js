@@ -1,4 +1,4 @@
-import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=20261217-archive";
+import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=20261217-sales1";
 // ln-standard.js
 import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -41,7 +41,7 @@ function periodData(items2, timeline2, from, to, project, projOf2, who2, noProje
     const h = timeline2(it), e = events(h).filter((x) => includesDate(x.d) && (!project || (project === noProject ? !(Array.isArray(x.pj) ? x.pj : projOf2(it)).length : (Array.isArray(x.pj) ? x.pj : projOf2(it)).includes(project))));
     if (!e.length) continue;
     const last = e[e.length - 1], totals2 = sum(e), first = ((_a = h[0]) == null ? void 0 : _a.d) || it.date, fresh2 = includesDate(first);
-    const row = { ...it, source: typeof last.source === "string" ? last.source : it.source, status: last.st || "open", _by: last.by || it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
+    const row = { ...it, interests:[...new Set(e.flatMap(x=>Array.isArray(x.pj)?x.pj:projOf2(it)))], source: typeof last.source === "string" ? last.source : it.source, status: last.st || "open", _by: last.by || it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
     if (Array.isArray(last.pj)) row.projects = last.pj;
     all.push(row);
     for (const a of e) {
@@ -71,7 +71,7 @@ function shareCaption(period, total) {
 }
 
 // ln-standard.js
-import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, memoryLocalCache, collection, doc, onSnapshot, serverTimestamp, writeBatch, setDoc, addDoc, increment, query, where, getDocsFromServer, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 var PROJECTS = [];
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -93,6 +93,13 @@ var LS = {
 if (FIREBASE_CONFIG.apiKey.startsWith("PASTE")) {
   $("#setup").classList.add("on");
   throw new Error("no config");
+}
+// An old cached HTML shell can load this new module before its own cache expires.
+if(!document.querySelector('meta[name="ln-build"]')){
+  const fresh=new URL(location.href);
+  fresh.searchParams.set("v","20261217-sales1");
+  if(fresh.href!==location.href)location.replace(fresh.href);
+  throw Error("L-N update required");
 }
 var publicApp = initializeApp(FIREBASE_CONFIG, "ln-template-public");
 var auth = getAuth(publicApp);
@@ -585,6 +592,7 @@ $("#btnAdd").onclick = async () => {
   }
   const btn = $("#btnAdd");
   saving = true;
+  $("#v-add").inert=true;
   btn.disabled = true;
   try {
     const st = await pendingPick("status", "#a-status", "#a-status-new");
@@ -592,6 +600,7 @@ $("#btnAdd").onclick = async () => {
     const so = await pendingPick("source", "#a-source", "#a-source-new");
     if (so) addSource = so;
     const projects = chipsValue("#a-projects", "#a-project-other");
+    if(workMode && (!projects.length || !name))return toast("ໃສ່ຊື່ ແລະ ໂຄງການ ຫຼື ຕອນດິນ");
     const plot = projects.join("\n");
     const date = getDate("#a-y", "#a-m", "#a-d");
     const note = $("#a-note").value.trim();
@@ -601,6 +610,7 @@ $("#btnAdd").onclick = async () => {
       throw Error("ຂໍ້ຄວາມຍາວເກີນໄປ");
     const u = await publicSession();
     if (selectionVersion !== recorderVersion || ((_a = currentRecorder()) == null ? void 0 : _a.id) !== recorder.id) throw Error("ກະລຸນາເລືອກຜູ້ບັນທຶກໃໝ່");
+    if(workMode && !(await verifyTeam()))return;
     const docRef = doc(collection(db, "ln_intake"));
     const batch = writeBatch(db);
     batch.set(docRef, {
@@ -622,12 +632,26 @@ $("#btnAdd").onclick = async () => {
     batch.set(doc(db, "ln_intake_rate", u.uid), { lastId: docRef.id, at: serverTimestamp() });
     batch.set(doc(db, "ln_public_received_daily", date), { total: increment(1) }, { merge: true });
     await batch.commit();
+    if(workMode && !teamReady) return;
     resetAddForm();
+    dirty=false;
+    if(workMode){
+      dateInput.value=date;
+      $("#d-multi").checked=false;
+      $("#q").value="";
+      $("#m-month").value="all";
+      listFilter="all";
+      $("#l-status").value="all";
+      renderList();renderDaily();
+      $('#nav [data-v=list]').click();
+    }
+    if(updateReady) checkVersion();
     toast("ບັນທຶກແລ້ວ ✓ · ຜູ້ບັນທຶກ: " + recorder.name);
   } catch (e) {
     toast(e.code === "permission-denied" ? "ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່" : writeErr(e));
   } finally {
     saving = false;
+    $("#v-add").inert=false;
     btn.disabled = workMode && !teamReady;
   }
 };
@@ -864,6 +888,7 @@ function renderDaily() {
   if (!dateInput.value) dateInput.value = today();
   drawDatePicker();
   const D = chosenData();
+  refreshShare(D);
   showSales("#d-sales", D);
   const classified = teamReady || !D.all.length;
   $("#d-total").innerHTML = nPeople(D.all.length);
@@ -1841,10 +1866,10 @@ try {
 }
 setDeviceBanner(LS.get("ln_template_banner") || "");
 const viewParams = new URLSearchParams(location.search);
-const teamRequested = viewParams.get("view")==="team";
+
 const workMode=viewParams.get("view")==="work";
 const workKey=workMode ? location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/)?.[1] : null;
-const publicRequested = viewParams.get("view")==="public";
+
 const teamTab = viewParams.get("tab")==="list" ? "list" : "sum";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
 let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
@@ -1856,23 +1881,28 @@ function showListStatus(status, canEdit=false){
 }
 function repaintCustomers(){
   const name=id=>staff.find(x=>x.id===id)?.name || "";
-  items=teamReady ? reconcilePrivate(realCustomers,privateReceipts,timeline,name) : combinePublic(approved,received);
+  items=teamReady ? reconcilePrivate(realCustomers,privateReceipts,timeline,name) : workMode ? [] : combinePublic(approved,received);
   afterListChange();
   renderAll();
 }
 function openRequestedTab(){
-  if(teamRequested || (publicRequested && viewParams.has("tab"))){
+  if(viewParams.has("tab")){
     $("#nav").querySelector('[data-v="'+teamTab+'"]')?.click();
     if(teamTab==="sum")setSumMode("day");
   }
 }
 function maybeTeamReady(){
   if (!customersReady || !receiptsReady) return;
+  const firstLoad=!teamReady;
   teamReady=true;
-  if(workMode) $("#btnAdd").disabled=false;
+  if(workMode) {
+    $("#btnAdd").disabled=saving;
+    $("#ln-info").hidden=true;
+  }
   setSearchMode(true);
   showListStatus("ຂໍ້ມູນ L‑N", !workMode);
   repaintCustomers();
+  if(firstLoad && workMode){$("#m-month").value="all";renderList();}
 }
 function setSearchMode(privateMode){
   const field=$("#q");
@@ -1881,6 +1911,13 @@ function setSearchMode(privateMode){
 }
 function clearTeam(){
   teamCycle++;
+  $("#ln-info").hidden=false;
+  $("#ln-info").textContent="ລິ້ງວຽກໃຊ້ບໍ່ໄດ້ · ກວດເນັດ ຫຼື ຂໍລິ້ງໃໝ່";
+  $("#ln-details").checked=false;
+  $("#ln-preview").textContent="";
+  $("#ln-share").hidden=true;
+  $("#sheetTitle").textContent="";
+  $("#a-dup").textContent="";
   stopPrivate.forEach(f=>f());stopPrivate=[];
   const wasReady=teamReady;
   realCustomers=[];privateReceipts=[];customersReady=false;receiptsReady=false;teamReady=false;
@@ -1915,18 +1952,90 @@ if(workMode){
     clearTeam();
     showListStatus("ລິ້ງວຽກນີ້ບໍ່ສາມາດເປີດລາຍຊື່ໄດ້");
   });
-}else if(!publicRequested){
-  const ownerApp=initializeApp(FIREBASE_CONFIG), ownerAuth=getAuth(ownerApp);
-  const privateDb=initializeFirestore(ownerApp,{localCache:memoryLocalCache()});
-  onAuthStateChanged(ownerAuth,user=>{
-    clearTeam();
-    if (!user || user.isAnonymous || !MANAGERS.some(x=>x.toLowerCase()===user.email?.toLowerCase())) {
-      showListStatus(maskedStatus);
-      return;
-    }
-    watchRealRecords(privateDb);
-  });
 }
+async function verifyTeam(){
+  if(!teamReady)return false;
+  const cycle=teamCycle;
+  try{
+    await getDocsFromServer(query(collection(db,"customers"),limit(1)));
+    return cycle===teamCycle && teamReady;
+  }catch(e){
+    if(e.code==="permission-denied" && cycle===teamCycle)clearTeam();
+    else toast("ກວດສອບເນັດ ແລ້ວລອງໃໝ່");
+    return false;
+  }
+}
+let dirty=false,updateReady=false;
+const build=$('meta[name="ln-build"]').content;
+async function checkVersion(){
+  try{
+    const response=await fetch('./index.html?check='+Date.now(),{cache:'no-store'});
+    if(!response.ok)return;
+    const latest=(await response.text()).match(/name="ln-build" content="([\w.-]+)"/)?.[1];
+    if(!latest||latest===build||latest.localeCompare(build,'en',{numeric:true})<0)return;
+    updateReady=true;
+    if(dirty||saving||archiving||document.querySelector('dialog[open],.sheet.on'))return;
+    const next=new URL(location.href);
+    next.searchParams.set('v',latest);
+    location.replace(next.href);
+  }catch{}
+}
+document.addEventListener('input',e=>{
+  if(e.target.closest('#v-add,#v-admin,#sheet'))dirty=true;
+});
+$('#a-projects').addEventListener('click',()=>dirty=true);
+window.addEventListener('pageshow',checkVersion);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion();if(workMode)verifyTeam()}else if(workMode)resetShare()});
+window.addEventListener('hashchange',()=>location.reload());
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./install-sw.js',{updateViaCache:'none'}).catch(()=>{});
+function refreshShare(D){
+  $('#ln-details').checked=false;
+  $('#ln-share').hidden=!teamReady||!D.days.length;
+  $('#ln-preview').textContent=teamReady?messageFor(D,false):'';
+}
+function messageFor(D,include){
+  const counts=new Map();
+  for(const row of D.all){
+    for(const plot of row.interests.length?row.interests:['ບໍ່ລະບຸ']){
+      counts.set(plot,(counts.get(plot)||0)+1);
+    }
+  }
+  const lines=['L‑N · U-SABAI LAND AND HOUSE',D.days.join(', '),'ລູກຄ້າ '+D.all.length+' ຄົນ','ໂຄງການ / ຕອນດິນທີ່ສົນໃຈ'];
+  for(const [plot,n] of counts)lines.push('• '+plot+' · '+n+' ຄົນ');
+  if(include)for(const r of D.all)lines.push(labelOf(r)+' · '+(r.phone||'—'));
+  return lines.join('\n');
+}
+function resetShare(){refreshShare(chosenData())}
+$('#ln-details').onchange=()=>{
+  if(teamReady)$('#ln-preview').textContent=messageFor(chosenData(),$('#ln-details').checked);
+};
+function shareDaily(copy){
+  if(!teamReady||!reportReady('day'))return;
+  const msg=messageFor(chosenData(),$('#ln-details').checked);
+  resetShare();
+  if(copy)return copyReportCaption(msg);
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');
+}
+$('#ln-wa').onclick=()=>shareDaily(false);
+$('#ln-copy').onclick=()=>shareDaily(true);
+if(workMode){
+  $('#ln-info').hidden=false;
+  $('#ln-info').textContent='ກຳລັງກວດສິດ L‑N…';
+  for(const id of ['#a-qty','#a-source','#a-status'])$(id).closest('.f').classList.add('hide');
+  $('#btnDayText').classList.add('hide');
+  $('#a-name').placeholder='ຊື່ລູກຄ້າ';
+  $('#a-note').placeholder='ສະເພາະການຂາຍດິນ · ບໍ່ໃສ່ເລກເອກະສານສ່ວນຕົວ';
+  $('#navSum').textContent='ລາຍງານ';
+  $('#nav').addEventListener('click',e=>{
+    resetShare();
+    if(e.target.closest('#navSum'))setSumMode('day');
+  });
+  $('#sumtabs').addEventListener('click',resetShare);
+  $('#btnDayText').onclick=()=>shareDaily(true);
+  $('#m-month').value='all';
+  $('#a-hint').classList.add('hide');
+}
+
 openRequestedTab();
 connected = true;
 $("#btnAdd").disabled = workMode;
@@ -1939,13 +2048,13 @@ function refreshApproved(snap){
     const d=r.data(), v=[d.total,d.open,d.sold];
     if(isDay(r.id) && validDay(v)) approved[r.id]=v;
   }
-  if(!teamReady) repaintCustomers();
+  if(!teamReady && !workMode) repaintCustomers();
 }
 let approvedSnap;
 onSnapshot(collection(db,"ln_public_daily"),snap=>{approvedSnap=snap;refreshApproved(snap);},()=>{});
 onSnapshot(collection(db,"ln_public_received_daily"),{includeMetadataChanges:true},snap=>{
   if(snap.metadata.hasPendingWrites || snap.metadata.fromCache)return;
   received=Object.fromEntries(snap.docs.filter(x=>isDay(x.id)).map(x=>[x.id,x.data().total]));
-  if(!teamReady) repaintCustomers();
+  if(!teamReady && !workMode) repaintCustomers();
 },()=>{});
 fetch("ln-public-days.json?v=1").then(r=>r.ok?r.json():{}).then(x=>{seed=x;refreshApproved(approvedSnap);}).catch(()=>{});

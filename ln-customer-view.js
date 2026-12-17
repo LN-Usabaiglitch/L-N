@@ -44,7 +44,7 @@ export function reconcilePrivate(customers, receipts, timeline, recorderName) {
     const phone = r.noPhone ? "" : phoneKey(r.phone);
     const status = s(r.customerStatus) || "open";
     const pj = projectsOf(r.plot), source=s(r.source), note=s(r.note), by=recorderName(r.recorderId);
-    const e={d:day,t:time,st:status,pj,n:note,by,source};
+    const e={receiptId:r.id,d:day,t:time,st:status,pj,n:note,by,source};
     if (Number.isSafeInteger(r.quantity) && r.quantity > 0 && ["sale","reserve"].includes(r.quantityKind)) {
       e.q=r.quantity;e.kind=r.quantityKind;
     }
@@ -56,7 +56,7 @@ export function reconcilePrivate(customers, receipts, timeline, recorderName) {
       continue;
     }
     c._receiptIds.push(r.id);
-    if (c.history.some(old=>signature(old)===signature(e))) continue;
+    if (c.history.some(old=>old.receiptId===r.id)) continue;
     c.history=[...c.history,e].sort(sortDate);
     c.date=c.history[0].d;
     const last=c.history[c.history.length-1];
