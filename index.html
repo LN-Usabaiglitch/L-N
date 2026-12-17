@@ -12,6 +12,10 @@
     target.searchParams.set("v","20261217-direct");
     location.replace(target.href);return;
   }
+  if(view==="work" && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash)){
+    base.searchParams.set("view","work");
+    base.hash=src.hash;
+  }
   if(view==="public"){base.searchParams.set("view","public");if(tab==="list"||tab==="sum")base.searchParams.set("tab",tab);}
   if(base.href!==src.href){try{history.replaceState(history.state,"",base.href);}catch(_){}}
 })();
