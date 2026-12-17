@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261217-sales8">
+<meta name="ln-build" content="20261218-save-feedback1">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -328,6 +328,17 @@
 <style>
 #app main .item .ph{display:block;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #app main .item .sub:not(.hist){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+</style>
+<style id="customer-save-feedback">
+#btnAdd:not(:disabled):active{transform:scale(.98)}
+#btnAdd[data-save-state="busy"]{cursor:progress;opacity:1}
+#btnAdd[data-save-state="busy"]::before{content:"";display:inline-block;width:.8em;height:.8em;margin-inline-end:.55em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.05em;animation:customer-save-spin .75s linear infinite}
+.customer-save-status{margin:0;font-size:.9rem;line-height:1.55}
+.customer-save-status:not(:empty){margin:.45rem 0;padding:.35rem .6rem;border-radius:.4rem}
+.customer-save-status[data-state="ok"]{background:#e9f7ed;color:#15572e}
+.customer-save-status[data-state="error"]{background:#fff1ef;color:#8c241b}
+@keyframes customer-save-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#btnAdd[data-save-state="busy"]::before{animation:none}#btnAdd:not(:disabled):active{transform:none}}
 </style>
 </head>
 <body>
@@ -743,6 +754,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261217-sales8"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261218-save-feedback1"></script>
 </body>
 </html>
