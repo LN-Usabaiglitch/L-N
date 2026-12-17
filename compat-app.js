@@ -1,8 +1,8 @@
-import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=20261217-sales1";
+import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=20261217-sales2";
 // ln-standard.js
 import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, setPersistence, browserLocalPersistence, inMemoryPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ln-standard-report.js?v=1
 function eventKind(st) {
@@ -95,15 +95,21 @@ if (FIREBASE_CONFIG.apiKey.startsWith("PASTE")) {
   throw new Error("no config");
 }
 // An old cached HTML shell can load this new module before its own cache expires.
-if(!document.querySelector('meta[name="ln-build"]')){
+if(!document.querySelector('#ln-forget')){
   const fresh=new URL(location.href);
-  fresh.searchParams.set("v","20261217-sales1");
+  fresh.searchParams.set("v","20261217-sales2");
   if(fresh.href!==location.href)location.replace(fresh.href);
   throw Error("L-N update required");
 }
-var publicApp = initializeApp(FIREBASE_CONFIG, "ln-template-public");
+const viewParams=new URLSearchParams(location.search);
+let workKey=viewParams.get("view")==="work" ? location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/)?.[1] : null;
+const remembered="ln-sales-device-v1";
+const workMode=!!workKey || LS.get(remembered)==="yes";
+var publicApp = initializeApp(FIREBASE_CONFIG,workMode?"ln-sales-device":"ln-template-public");
 var auth = getAuth(publicApp);
-var sessionReady = setPersistence(auth, inMemoryPersistence);
+var sessionReady = auth.authStateReady().then(() =>
+  setPersistence(auth,workMode?browserLocalPersistence:inMemoryPersistence)
+).catch(()=>setPersistence(auth,inMemoryPersistence));
 var db = initializeFirestore(publicApp, { localCache: memoryLocalCache() });
 var items = [];
 var staff = [];
@@ -577,7 +583,7 @@ $("#btnAdd").onclick = async () => {
   var _a;
   if (saving || !connected) return;
   const recorder = currentRecorder();
-  if (!recorder) {
+  if (!recorder && !workMode) {
     askRecorder();
     return;
   }
@@ -609,7 +615,7 @@ $("#btnAdd").onclick = async () => {
     if (name.length > 100 || plot.length > 80 || note.length > 300 || addStatus.length > 80 || addSource.length > 80)
       throw Error("ຂໍ້ຄວາມຍາວເກີນໄປ");
     const u = await publicSession();
-    if (selectionVersion !== recorderVersion || ((_a = currentRecorder()) == null ? void 0 : _a.id) !== recorder.id) throw Error("ກະລຸນາເລືອກຜູ້ບັນທຶກໃໝ່");
+    if (recorder && (selectionVersion !== recorderVersion || currentRecorder()?.id !== recorder.id)) throw Error("ກະລຸນາເລືອກຜູ້ບັນທຶກໃໝ່");
     if(workMode && !(await verifyTeam()))return;
     const docRef = doc(collection(db, "ln_intake"));
     const batch = writeBatch(db);
@@ -627,7 +633,7 @@ $("#btnAdd").onclick = async () => {
       source: addSource,
       quantity: qty,
       quantityKind: qty > 0 ? kind : "",
-      recorderId: recorder.id
+      ...(recorder ? {recorderId:recorder.id} : {})
     });
     batch.set(doc(db, "ln_intake_rate", u.uid), { lastId: docRef.id, at: serverTimestamp() });
     batch.set(doc(db, "ln_public_received_daily", date), { total: increment(1) }, { merge: true });
@@ -646,7 +652,7 @@ $("#btnAdd").onclick = async () => {
       $('#nav [data-v=list]').click();
     }
     if(updateReady) checkVersion();
-    toast("ບັນທຶກແລ້ວ ✓ · ຜູ້ບັນທຶກ: " + recorder.name);
+    toast("ບັນທຶກແລ້ວ ✓" + (recorder ? " · ຜູ້ບັນທຶກ: "+recorder.name : ""));
   } catch (e) {
     toast(e.code === "permission-denied" ? "ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່" : writeErr(e));
   } finally {
@@ -660,7 +666,8 @@ $("#m-month").addEventListener("change", renderList);
 function matches(it, q) {
   if (!q) return true;
   const d = q.replace(/\D/g, "");
-  if (!it.masked && d && digitsOf(it.phone).includes(d)) return true;
+  if (!it.masked && d && !/[^+()0-9 .-]/.test(q) && digitsOf(it.phone).includes(d)) return true;
+  if (!it.masked && [projText(it),...timeline(it).flatMap(e=>Array.isArray(e.pj)?e.pj:[])].some(p=>String(p).toLowerCase().includes(q.toLowerCase()))) return true;
   return labelOf(it).toLowerCase().includes(q.toLowerCase());
 }
 function renderList() {
@@ -1865,12 +1872,7 @@ try {
 } catch (_) {
 }
 setDeviceBanner(LS.get("ln_template_banner") || "");
-const viewParams = new URLSearchParams(location.search);
-
-const workMode=viewParams.get("view")==="work";
-const workKey=workMode ? location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/)?.[1] : null;
-
-const teamTab = viewParams.get("tab")==="list" ? "list" : "sum";
+const teamTab = viewParams.get("tab")==="sum" ? "sum" : "list";
 let teamReady=false, approved={}, received={}, realCustomers=[], privateReceipts=[];
 let customersReady=false, receiptsReady=false, teamCycle=0, stopPrivate=[];
 const listStatus=$("#ln-list-view-status"), listLink=$("#ln-list-view-link");
@@ -1886,7 +1888,7 @@ function repaintCustomers(){
   renderAll();
 }
 function openRequestedTab(){
-  if(viewParams.has("tab")){
+  if(workMode || viewParams.has("tab")){
     $("#nav").querySelector('[data-v="'+teamTab+'"]')?.click();
     if(teamTab==="sum")setSumMode("day");
   }
@@ -1902,11 +1904,20 @@ function maybeTeamReady(){
   setSearchMode(true);
   showListStatus("ຂໍ້ມູນ L‑N", !workMode);
   repaintCustomers();
-  if(firstLoad && workMode){$("#m-month").value="all";renderList();}
+  if(firstLoad && workMode){
+    LS.set(remembered,"yes");
+    $("#ln-forget").hidden=false;
+    $("#m-month").value="all";
+    renderList();
+    const dest=new URL("./",location.href);
+    dest.searchParams.set("view","public");
+    dest.searchParams.set("tab",viewParams.has("tab")?teamTab:"list");
+    history.replaceState(history.state,"",dest.href);
+  }
 }
 function setSearchMode(privateMode){
   const field=$("#q");
-  const text=privateMode?"ຄົ້ນຫາຕາມຊື່ ຫຼື ເບີໂທ":"ຄົ້ນຫາຕາມລະຫັດລູກຄ້າ";
+  const text=privateMode?"ຊື່, ເບີໂທ, ໂຄງການ ຫຼື ຕອນດິນ":"ຄົ້ນຫາຕາມລະຫັດລູກຄ້າ";
   field.setAttribute("aria-label",text);field.placeholder=text;
 }
 function clearTeam(){
@@ -1942,17 +1953,37 @@ function watchRealRecords(privateDb){
       },refused)
     );
 }
+// Only the Firebase session persists. Firestore evaluates the live grant on every read.
 if(workMode){
   (async()=>{
-    if(!workKey) throw Error("missing work link");
-    const u=await publicSession();
-    await setDoc(doc(db,"ln_work_grants",u.uid),{key:workKey});
+    await sessionReady;
+    if(workKey){
+      const u=await publicSession();
+      await setDoc(doc(db,"ln_work_grants",u.uid),{key:workKey});
+      workKey=null;
+    }
+    if(!auth.currentUser?.isAnonymous){
+      LS.set(remembered,"");
+      throw Error("No saved team session");
+    }
+    const uid=auth.currentUser.uid;
+    stopPrivate.push(onAuthStateChanged(auth,user=>{
+      if(user?.uid!==uid)clearTeam();
+    }));
     watchRealRecords(db);
   })().catch(()=>{
+    workKey=null;
     clearTeam();
-    showListStatus("ລິ້ງວຽກນີ້ບໍ່ສາມາດເປີດລາຍຊື່ໄດ້");
+    showListStatus(maskedStatus);
   });
 }
+$("#ln-forget").onclick=async()=>{
+  if(saving||archiving||!confirm("ອອກຈາກທີມໃນເຄື່ອງນີ້? ຈະຕ້ອງເປີດລິ້ງທີມອີກຄັ້ງ"))return;
+  LS.set(remembered,"");
+  clearTeam();
+  await signOut(auth);
+  location.replace("./?view=public&tab=list");
+};
 async function verifyTeam(){
   if(!teamReady)return false;
   const cycle=teamCycle;
@@ -1975,6 +2006,9 @@ async function checkVersion(){
     if(!latest||latest===build||latest.localeCompare(build,'en',{numeric:true})<0)return;
     updateReady=true;
     if(dirty||saving||archiving||document.querySelector('dialog[open],.sheet.on'))return;
+    const lastTry=sessionStorage.getItem('ln-last-update');
+    if(lastTry===latest)return;
+    sessionStorage.setItem('ln-last-update',latest);
     const next=new URL(location.href);
     next.searchParams.set('v',latest);
     location.replace(next.href);
