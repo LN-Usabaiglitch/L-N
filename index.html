@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261217-sales6">
+<meta name="ln-build" content="20261217-sales7">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -11,7 +11,7 @@
   if(view!=="public" && /^#k=[A-Za-z0-9_-]{43}$/.test(src.hash)){
     base.searchParams.set("view","work");
     base.hash=src.hash;
-  }else base.searchParams.set("view","public");
+  }else base.searchParams.set("view",view==="work"?"work":"public");
   if(tab==="list"||tab==="sum")base.searchParams.set("tab",tab);
   if(base.href!==src.href){try{history.replaceState(history.state,"",base.href);}catch(_){}}
 })();
@@ -90,7 +90,7 @@
       render();
       return;
     }
-    if (android && /^#k=/.test(location.hash)) {
+    if (android && /^#k=/.test(location.hash) && !document.documentElement.hasAttribute("data-team-ready")) {
       note="ກະລຸນາລໍຖ້າໃຫ້ລາຍຊື່ໂຫຼດແລ້ວກ່ອນ";
       render();
       return;
@@ -142,7 +142,7 @@
     if (queued && event.target && event.target.id!=="home-install-open"){cancelQueue();render();}
     if (event.target && event.target.id === "home-install-open") install();
     if (android && event.target && event.target.id === "android-install-help") {
-      if(/^#k=/.test(location.hash)){note="ກະລຸນາລໍຖ້າໃຫ້ລາຍຊື່ໂຫຼດແລ້ວກ່ອນ";render();return;}
+      if(/^#k=/.test(location.hash) && !document.documentElement.hasAttribute("data-team-ready")){note="ກະລຸນາລໍຖ້າໃຫ້ລາຍຊື່ໂຫຼດແລ້ວກ່ອນ";render();return;}
       cancelQueue();
       showSteps=!showSteps;
       note="";
@@ -325,6 +325,10 @@
 </style>
 <script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214m">
 
+<style>
+#app main .item .ph{display:block;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#app main .item .sub:not(.hist){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+</style>
 </head>
 <body>
 
@@ -427,6 +431,7 @@
   </aside>
 
   <main>
+    <div id="ln-access" role="status" hidden style="padding:8px 12px;margin:0 0 12px;background:#fff4df;color:#714212;font-size:14px;border-radius:10px;line-height:1.6"></div>
     <p id="ln-info" role="status" hidden class="hint"></p>
     <section class="view on" id="v-add">
       <div class="card">
@@ -479,7 +484,7 @@
     <section class="view" id="v-list">
       <p class="hint"><button type="button" id="ln-forget" hidden style="float:right;font:inherit;color:inherit;background:none;border:0;text-decoration:underline">ອອກຈາກທີມ</button><span id="ln-list-view-status">ລາຍຊື່ທົ່ວໄປ · ເຊື່ອງຊື່ ແລະເບີໂທ</span> <a hidden id="ln-list-view-link" href="./?view=team&tab=list">ເປີດໜ້າແກ້ໄຂລູກຄ້າ</a></p>
       <div class="minibar">
-        <div><b class="num" id="m-count">0</b> <span style="font-size:13.5px;color:var(--muted)">ລູກຄ້າໃນເດືອນນີ້</span></div>
+        <div><b class="num" id="m-count">0</b> <span id="ln-count-label" style="font-size:13.5px;color:var(--muted)">ລູກຄ້າໃນເດືອນນີ້</span></div>
         <select id="m-month" class="num"></select>
       </div>
       <div class="card">
@@ -737,6 +742,6 @@
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261217-sales2"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261217-sales7"></script>
 </body>
 </html>

@@ -35,17 +35,17 @@ function periodData(items2, timeline2, from, to, project, projOf2, who2, noProje
   const all = [], by = /* @__PURE__ */ new Map(), activity = [];
   const selected = selectedDates ? new Set(selectedDates) : null;
   const includesDate = (d) => !!d && d >= from && d <= to && (!selected || selected.has(d));
-  const byOf = (i) => i._by || i.by;
+  const byOf = (i) => i._by ?? i.by;
   for (const it of items2) {
     if (it.deleted) continue;
     const h = timeline2(it), e = events(h).filter((x) => includesDate(x.d) && (!project || (project === noProject ? !(Array.isArray(x.pj) ? x.pj : projOf2(it)).length : (Array.isArray(x.pj) ? x.pj : projOf2(it)).includes(project))));
     if (!e.length) continue;
     const last = e[e.length - 1], totals2 = sum(e), first = ((_a = h[0]) == null ? void 0 : _a.d) || it.date, fresh2 = includesDate(first);
-    const row = { ...it, interests:[...new Set(e.flatMap(x=>Array.isArray(x.pj)?x.pj:projOf2(it)))], source: typeof last.source === "string" ? last.source : it.source, status: last.st || "open", _by: last.by || it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
+    const row = { ...it, interests:[...new Set(e.flatMap(x=>Array.isArray(x.pj)?x.pj:projOf2(it)))], source: typeof last.source === "string" ? last.source : it.source, status: last.st || "open", _by: last.by ?? it.by, _first: first, _visit: h.findIndex((x) => x.d === last.d && x.t === last.t) + 1, _new: fresh2, _note: last.n || "", _reportDate: last.d, _plots: totals2 };
     if (Array.isArray(last.pj)) row.projects = last.pj;
     all.push(row);
     for (const a of e) {
-      const em = a.by || it.by || "", id = it.id || it;
+      const em = a.by ?? it.by ?? "", id = it.id || it;
       if (!by.has(em)) by.set(em, { em, name: who2(em), ids: /* @__PURE__ */ new Set(), soldIds: /* @__PURE__ */ new Set(), soldPlots: 0, reservedPlots: 0 });
       const u = by.get(em);
       u.ids.add(id);
@@ -95,9 +95,9 @@ if (FIREBASE_CONFIG.apiKey.startsWith("PASTE")) {
   throw new Error("no config");
 }
 // An old cached HTML shell can load this new module before its own cache expires.
-if(!document.querySelector('#ln-forget')){
+if(!document.querySelector('#ln-access')){
   const fresh=new URL(location.href);
-  fresh.searchParams.set("v","20261217-sales2");
+  fresh.searchParams.set("v","20261217-sales7");
   if(fresh.href!==location.href)location.replace(fresh.href);
   throw Error("L-N update required");
 }
@@ -375,8 +375,10 @@ var nextNum = () => {
   return n;
 };
 var who = (e) => {
-  const s = staff.find((x) => (x.email || "").toLowerCase() === (e || "").toLowerCase());
-  return s && s.name ? s.name : (e || "").split("@")[0];
+  const value=typeof e==="string" ? e.trim() : "";
+  if(!value)return "";
+  const person=staff.find(x=>x.id===value || (x.email && x.email.toLowerCase()===value.toLowerCase()));
+  return person?.name || value.split("@")[0];
 };
 var projOf = (it) => {
   if (Array.isArray(it.projects)) return it.projects.filter((p) => p && p !== NOPROJ);
@@ -673,6 +675,7 @@ function matches(it, q) {
 function renderList() {
   const q = $("#q").value.trim(), mk = $("#m-month").value;
   const inM = (it) => !mk || mk === "all" || timeline(it).some((e) => (e.d || "").startsWith(mk));
+  $("#ln-count-label").textContent=mk==="all"?"ລູກຄ້າທັງໝົດ":"ລູກຄ້າໃນເດືອນທີ່ເລືອກ";
   $("#m-count").innerHTML = nPeople(alive().filter(inM).length);
   const rows = alive().filter((it) => inM(it) && matches(it, q) && (listFilter === "all" || it.status === listFilter));
   $("#list").innerHTML = rows.length ? rows.map((it) => {
@@ -816,8 +819,8 @@ function barsHTML(list, total, empty) {
 }
 function custRow(it, opt) {
   opt = opt || {};
-  const st = it.status || "open", by = opt.by || it.by;
-  const sub = ["(".concat(esc(who(by)), ")"), esc(quantityText(it._plots || plotTotals(timeline(it)))), projText(it) ? esc(projText(it)) : "", it.source ? "ຈາກ " + esc(it.source) : ""].filter(Boolean).join(" · ");
+  const st = it.status || "open", by = opt.by ?? it.by;
+  const sub = [!it.masked && who(by) ? "(".concat(esc(who(by)), ")") : "", esc(quantityText(it._plots || plotTotals(timeline(it)))), projText(it) ? esc(projText(it)) : "", it.source ? "ຈາກ " + esc(it.source) : ""].filter(Boolean).join(" · ");
   const tl = timeline(it), ht = histText(it);
   const oldLine = opt.old ? '<span class="sub hist">ລູກຄ້າເກົ່າ ຈາກວັນທີ '.concat(esc(opt.old.first), " · ມາຄັ້ງທີ ").concat(opt.old.visit).concat(ht ? " — " + esc(ht) : "", "</span>") : ht ? '<span class="sub hist">ປະຫວັດ: '.concat(esc(ht), "</span>") : "";
   return '<button class="item" data-id="'.concat(esc(it.id), '">\n      ').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta">\n        <span class="nm">').concat(esc(labelOf(it)), ' <i class="stbadge" style="background:').concat(statusColor(st), '">').concat(esc(statusLabel(st)), "</i>").concat(opt.old ? ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>' : tl.length > 1 ? ' <i class="stbadge visits">ມາ '.concat(tl.length, " ຄັ້ງ</i>") : "", '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(sub, "</span>\n        ").concat(oldLine, "\n      </span>\n      ").concat(opt.noDate ? "" : '<span class="dt num">'.concat(esc(it._reportDate || it.date || ""), "</span>"), "</button>");
@@ -979,8 +982,8 @@ function renderToday() {
   const ts = (i) => i.createdAt === null || i.updatedAt === null ? 9e15 : Math.max(i.updatedAt && i.updatedAt.seconds || 0, i.createdAt && i.createdAt.seconds || 0);
   const latest = D.all.slice().sort((x, y) => ts(y) - ts(x)).slice(0, 8);
   $("#todaylist").innerHTML = latest.length ? latest.map((it) => {
-    const st = it.status || "open", by = it._by || it.by;
-    return '<button class="item" data-id="'.concat(esc(it.id), '">').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta"><span class="nm">').concat(esc(labelOf(it))).concat(it._new ? "" : ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>', '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(esc(statusLabel(st)), " · ").concat(esc(who(by))).concat(it._new ? "" : " · ຈາກວັນທີ " + esc(it._first), "</span></span></button>");
+    const st = it.status || "open", by = it._by ?? it.by;
+    return '<button class="item" data-id="'.concat(esc(it.id), '">').concat(tagHTML(by, statusClass(st)), '\n      <span class="meta"><span class="nm">').concat(esc(labelOf(it))).concat(it._new ? "" : ' <i class="stbadge visits">ລູກຄ້າເກົ່າ</i>', '</span>\n        <span class="ph num">').concat(esc(it.masked ? "—" : fmtPhone(it.phone)), '</span>\n        <span class="sub">').concat(esc(statusLabel(st))).concat(!it.masked && who(by) ? " · "+esc(who(by)) : "").concat(it._new || it.masked ? "" : " · ຈາກວັນທີ " + esc(it._first), "</span></span></button>");
   }).join("") + (D.all.length > latest.length ? '<p class="hint" style="text-align:center">ແລະ ອີກ '.concat(D.all.length - latest.length, " ຄົນ — ເບິ່ງທັງໝົດໃນ “ສະຫຼຸບລາຍວັນ”</p>") : "") : '<div class="empty">' + "ມື້ນີ້ຍັງບໍ່ມີການບັນທຶກ" + '</div>';
 }
 var renderAll = () => {
@@ -1902,17 +1905,17 @@ function maybeTeamReady(){
     $("#ln-info").hidden=true;
   }
   setSearchMode(true);
-  showListStatus("ຂໍ້ມູນ L‑N", !workMode);
+  showListStatus("ຂໍ້ມູນ L‑N · ທີມຂາຍ", !workMode);
   repaintCustomers();
   if(firstLoad && workMode){
     LS.set(remembered,"yes");
     $("#ln-forget").hidden=false;
     $("#m-month").value="all";
     renderList();
-    const dest=new URL("./",location.href);
-    dest.searchParams.set("view","public");
-    dest.searchParams.set("tab",viewParams.has("tab")?teamTab:"list");
-    history.replaceState(history.state,"",dest.href);
+    // Preserve the original private fragment when a teammate copies the current URL.
+    // A remembered browser session must never mint or disclose a new team key.
+    document.documentElement.setAttribute("data-team-ready","");
+    $("#ln-access").hidden=true;
   }
 }
 function setSearchMode(privateMode){
@@ -1921,6 +1924,7 @@ function setSearchMode(privateMode){
   field.setAttribute("aria-label",text);field.placeholder=text;
 }
 function clearTeam(){
+  document.documentElement.removeAttribute("data-team-ready");
   teamCycle++;
   $("#ln-info").hidden=false;
   $("#ln-info").textContent="ລິ້ງວຽກໃຊ້ບໍ່ໄດ້ · ກວດເນັດ ຫຼື ຂໍລິ້ງໃໝ່";
@@ -2070,6 +2074,18 @@ if(workMode){
   $('#a-hint').classList.add('hide');
 }
 
+if(!workMode){
+  const notice=$("#ln-access");
+  notice.hidden=false;
+  notice.textContent=(viewParams.get("view")==="work" ? "ລິ້ງທີມບໍ່ຄົບ" : "ໂໝດສາທາລະນະ")+" · ເຫັນແຕ່ຍອດລວມ. ເປີດລິ້ງທີມສະບັບເຕັມໃນເບຣົາເຊີນີ້ເພື່ອເບິ່ງຊື່ ແລະ ເບີໂທ.";
+  const refreshAccess=()=>{
+    if(LS.get(remembered)!=="yes" || document.hidden)return;
+    if(!dirty && !saving && !document.querySelector("dialog[open],.sheet.on"))location.reload();
+    else notice.textContent="ທີມພ້ອມແລ້ວ · ຫຼັງບັນທຶກໃຫ້ໂຫຼດໜ້າໃໝ່";
+  };
+  window.addEventListener("storage",e=>{if(e.key===remembered)refreshAccess()});
+  document.addEventListener("visibilitychange",refreshAccess);
+}
 openRequestedTab();
 connected = true;
 $("#btnAdd").disabled = workMode;
