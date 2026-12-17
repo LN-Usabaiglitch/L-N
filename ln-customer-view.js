@@ -30,7 +30,7 @@ const sortDate = (a,b) => s(a.d).localeCompare(s(b.d)) || ((Number(a.t)||0) - (N
 const signature = e => JSON.stringify([e.d,s(e.st),s(e.n).trim(),projectsOf(e.pj).sort(),Number(e.q)||0]);
 export function reconcilePrivate(customers, receipts, timeline, recorderName) {
   const ids = new Set(customers.map(c=>c.id));
-  const out = customers.filter(c=>!c.deleted).map(c=>({...c,history:timeline(c)}));
+  const out = customers.filter(c=>!c.deleted).map(c=>({...c,history:timeline(c),_receiptIds:[]}));
   const byPhone = new Map();
   for (const c of out.slice().sort((a,b)=>s(a.date).localeCompare(s(b.date)))) {
     const key = c.nophone ? "" : phoneKey(c.phone);
@@ -51,10 +51,11 @@ export function reconcilePrivate(customers, receipts, timeline, recorderName) {
     const c = phone ? byPhone.get(phone) : null;
     if (!c) {
       const row={id:"receipt-"+r.id,name:s(r.name),phone:s(r.phone),nophone:!!r.noPhone, status,
-        by,source,note,projects:pj,date:day,lastDate:day,history:[e],createdAt:r.createdAt,receivedOnly:true};
+        by,source,note,projects:pj,date:day,lastDate:day,history:[e],createdAt:r.createdAt,receivedOnly:true,_receiptIds:[r.id]};
       out.push(row);if(phone)byPhone.set(phone,row);
       continue;
     }
+    c._receiptIds.push(r.id);
     if (c.history.some(old=>signature(old)===signature(e))) continue;
     c.history=[...c.history,e].sort(sortDate);
     c.date=c.history[0].d;

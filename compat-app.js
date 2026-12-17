@@ -1,4 +1,4 @@
-import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=1";
+import { localDay, combinePublic, reconcilePrivate, maskedPending, validDay as isDay } from "./ln-customer-view.js?v=20261217-archive";
 // ln-standard.js
 import { MANAGERS, FIREBASE_CONFIG } from "./config.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -664,9 +664,12 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   openRec(b.dataset.id);
 });
+let archiveRowId = null, archiving = false;
 function openRec(id) {
   const it = alive().find((x) => x.id === id);
   if (!it) return;
+  archiveRowId = workMode && teamReady && !it.masked ? id : null;
+  $("#btnArchiveWork").hidden = !archiveRowId;
   $("#sheetTitle").textContent = labelOf(it);
   $("#viewOnly").classList.remove("hide");
   $("#editForm").classList.add("hide");
@@ -693,6 +696,27 @@ function openRec(id) {
     box.append(heading,history);
   }
 }
+$("#btnArchiveWork").onclick = async () => {
+  if (!workMode || !teamReady || archiving || !archiveRowId) return;
+  const item = alive().find(r => r.id === archiveRowId && !r.masked);
+  if (!item) return;
+  if (!confirm("ລຶບລາຍການນີ້ອອກຈາກລາຍຊື່ ແລະ ລາຍງານ?")) return;
+  const btn=$("#btnArchiveWork");
+  btn.disabled=archiving=true;
+  try{
+    const u=await publicSession();
+    if (!teamReady || !alive().some(r=>r.id===item.id)) throw Error("ລາຍການປ່ຽນແປງ · ລອງໃໝ່");
+    const rows=new Set(item._receiptIds || []);
+    if(rows.size + Number(!item.receivedOnly)>500) throw Error("ລາຍການຫຼາຍເກີນໄປ");
+    const changes={deleted:true,deletedAt:serverTimestamp(),deletedBy:u.uid};
+    const batch=writeBatch(db);
+    if (!item.receivedOnly) batch.update(doc(db,"customers",item.id),changes);
+    for(const id of rows) batch.update(doc(db,"ln_intake",id),{...changes,status:"archived"});
+    await batch.commit();
+    $("#sheet").classList.remove("on");
+    toast("ລຶບແລ້ວ ✓");
+  }catch(e){toast(writeErr(e));}finally{btn.disabled=archiving=false;}
+};
 $("#btnCloseRo").onclick = () => $("#sheet").classList.remove("on");
 $("#sheet").addEventListener("click", (e) => {
   if (e.target === $("#sheet")) $("#sheet").classList.remove("on");
@@ -1860,7 +1884,7 @@ function clearTeam(){
   stopPrivate.forEach(f=>f());stopPrivate=[];
   const wasReady=teamReady;
   realCustomers=[];privateReceipts=[];customersReady=false;receiptsReady=false;teamReady=false;
-  if(workMode) $("#btnAdd").disabled=true;
+  if(workMode) { $("#btnAdd").disabled=true; $("#btnArchiveWork").hidden=true; archiveRowId=null; }
   if(wasReady){setSearchMode(false); $("#q").value=""; $("#sheet").classList.remove("on");$("#roBox").textContent=""; closeEx();
     clearExport(); $("#exImg").removeAttribute("src"); $("#exText").value=""; if($("#report-text-dialog").open) $("#report-text-dialog").close();
     $("#report-text-value").value=""; repaintCustomers();}
