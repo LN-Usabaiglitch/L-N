@@ -579,6 +579,21 @@ function resetAddForm() {
   $("#a-source-add").classList.add("hide");
   showDupNote();
 }
+const addFeedback = (() => {
+  const button = $("#btnAdd"), label = button.textContent;
+  const status = document.createElement("p");
+  status.className = "customer-save-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-atomic", "true");
+  button.insertAdjacentElement("afterend", status);
+  return (state, message = "") => {
+    button.dataset.saveState = state;
+    button.setAttribute("aria-busy", String(state === "busy"));
+    button.textContent = state === "busy" ? "ກຳລັງບັນທຶກ…" : label;
+    status.dataset.state = state;
+    status.textContent = message;
+  };
+})();
 $("#btnAdd").onclick = async () => {
   if(workMode && !teamReady) return;
   var _a;
@@ -599,6 +614,8 @@ $("#btnAdd").onclick = async () => {
   }
   const btn = $("#btnAdd");
   saving = true;
+  let confirmed = false;
+  addFeedback("busy");
   $("#v-add").inert=true;
   btn.disabled = true;
   try {
@@ -607,7 +624,7 @@ $("#btnAdd").onclick = async () => {
     const so = await pendingPick("source", "#a-source", "#a-source-new");
     if (so) addSource = so;
     const projects = chipsValue("#a-projects", "#a-project-other");
-    if(workMode && (!projects.length || !name))return toast("ໃສ່ຊື່ ແລະ ໂຄງການ ຫຼື ຕອນດິນ");
+    if(workMode && (!projects.length || !name))throw Error("ໃສ່ຊື່ ແລະ ໂຄງການ ຫຼື ຕອນດິນ");
     const plot = projects.join("\n");
     const date = getDate("#a-y", "#a-m", "#a-d");
     const note = $("#a-note").value.trim();
@@ -639,6 +656,8 @@ $("#btnAdd").onclick = async () => {
     batch.set(doc(db, "ln_intake_rate", u.uid), { lastId: docRef.id, at: serverTimestamp() });
     batch.set(doc(db, "ln_public_received_daily", date), { total: increment(1) }, { merge: true });
     await batch.commit();
+    confirmed = true;
+    addFeedback("ok", "ບັນທຶກແລ້ວ ✓");
     if(workMode && !teamReady) return;
     resetAddForm();
     dirty=false;
@@ -655,11 +674,14 @@ $("#btnAdd").onclick = async () => {
     if(updateReady) checkVersion();
     toast("ບັນທຶກແລ້ວ ✓" + (recorder ? " · ຜູ້ບັນທຶກ: "+recorder.name : ""));
   } catch (e) {
-    toast(e.code === "permission-denied" ? "ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່" : writeErr(e));
+    const message = confirmed ? "ບັນທຶກແລ້ວ · ໂຫຼດລາຍຊື່ໃໝ່ເພື່ອກວດເບິ່ງ" : e.code === "permission-denied" ? "ຍັງບັນທຶກບໍ່ໄດ້ · ລໍຖ້າ 10 ວິນາທີ ແລ້ວລອງໃໝ່" : writeErr(e);
+    addFeedback(confirmed ? "ok" : "error", message);
+    toast(message);
   } finally {
     saving = false;
     $("#v-add").inert=false;
-    btn.disabled = workMode && !teamReady;
+    btn.disabled = !connected || (workMode && !teamReady);
+    if (btn.dataset.saveState === "busy") addFeedback("idle");
   }
 };
 $("#q").addEventListener("input", renderList);
