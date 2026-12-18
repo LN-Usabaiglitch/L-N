@@ -1638,6 +1638,36 @@ async function renderPng(R, logo) {
     x.fill();
   }
   x.restore();
+  // Companion ornament at the left end of the PNG footer rule.
+  x.save();
+  x.translate(RM + 37, H - 69);
+  x.fillStyle = "#fff";
+  x.fillRect(-37, -13, 74, 29);
+  x.fillStyle = "#3d694f";
+  x.beginPath();
+  x.moveTo(0, -8);
+  for (const [px, py] of [[8,0],[5,0],[12,6],[8,6],[15,11],[-15,11],[-8,6],[-12,6],[-5,0],[-8,0]]) x.lineTo(px,py);
+  x.closePath();
+  x.fill();
+  x.fillStyle = "#ac7a51";
+  x.fillRect(-2, 11, 4, 4);
+  x.fillStyle = "#bc8c3c";
+  x.beginPath();
+  x.moveTo(0,-12); x.lineTo(2.4,-9.6); x.lineTo(0,-7.2); x.lineTo(-2.4,-9.6); x.closePath();
+  x.fill();
+  x.strokeStyle = "#7299ad";
+  x.lineWidth = 1.5;
+  x.lineCap = "round";
+  for (const [cx, cy, radius] of [[-26,-1,4.5],[26,2,4]]) {
+    x.beginPath();
+    for (let arm = 0; arm < 3; arm++) {
+      const theta = arm * Math.PI / 3, dx = Math.cos(theta) * radius, dy = Math.sin(theta) * radius;
+      x.moveTo(cx-dx, cy-dy);
+      x.lineTo(cx+dx, cy+dy);
+    }
+    x.stroke();
+  }
+  x.restore();
   const blob = await toBlob(c, "image/png");
   return { blob, previews: [URL.createObjectURL(blob)] };
 }
