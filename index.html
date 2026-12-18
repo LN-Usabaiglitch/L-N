@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261218-v-light-snow1">
+<meta name="ln-build" content="20261218-w-snow-cycle1">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -349,37 +349,6 @@
 #ln-team-bell-dialog::backdrop{background:#0005}
 #ln-team-bell-list{padding-inline-start:22px;overflow-wrap:anywhere}
 #ln-team-bell-list li{padding:5px 0}
-</style>
-<style id="ln-light-snow-style">
-/* Decorative only: fixed size flakes, composited transport, no layout loop. */
-#ln-light-snow{position:fixed;inset:0;z-index:12;overflow:hidden;pointer-events:none;contain:strict}
-#ln-light-snow i{position:absolute;top:-8px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fcfdff;box-shadow:0 0 1px 1px #729cbd36;opacity:0;animation:ln-snow-drift var(--d) linear var(--delay) infinite}
-@keyframes ln-snow-drift{
-  0%{transform:translate3d(0,-2vh,0);opacity:0}
-  8%{opacity:.68}
-  46%{transform:translate3d(var(--drift),48vh,0)}
-  84%{opacity:.58}
-  100%{transform:translate3d(0,104vh,0);opacity:0}
-}
-#nav button[data-v="add"],#nav button[data-v="list"],#nav button[data-v="sum"],#btnAdd{position:relative}
-#nav button[data-v="add"]::after,#nav button[data-v="list"]::after,#nav button[data-v="sum"]::after,#btnAdd::after,#ln-team-bell::after{
-  content:"";position:absolute;pointer-events:none;inset-block-start:0;inset-inline-start:16%;width:min(39%,35px);height:3px;border-radius:70% 70% 42% 42%;opacity:0;
-  background:linear-gradient(90deg,#f7fcff22,#f7fcff,#f7fcffcc,#f7fcff15);
-  transform-origin:center top;animation:ln-snow-settle 3s ease-out 7s both;
-}
-#nav button[data-v="list"]::after{animation-delay:10s;inset-inline-start:29%}
-#nav button[data-v="sum"]::after{animation-delay:13s}
-#btnAdd::after{animation-delay:12s;inset-inline-start:11%}
-#ln-team-bell::after{animation-delay:14s;inset-inline-start:19%}
-@keyframes ln-snow-settle{from{transform:scale(.12,.2);opacity:0}to{transform:scale(1);opacity:.8}}
-html[data-ln-snow-paused] #ln-light-snow i,
-html[data-ln-snow-paused] #nav button[data-v]::after,
-html[data-ln-snow-paused] #btnAdd::after,
-html[data-ln-snow-paused] #ln-team-bell::after{animation-play-state:paused!important}
-@media(max-width:600px){#ln-light-snow i:nth-child(n+10){display:none}}
-@media(prefers-reduced-motion:reduce){
-  #ln-light-snow,#nav button[data-v="add"]::after,#nav button[data-v="list"]::after,#nav button[data-v="sum"]::after,#btnAdd::after,#ln-team-bell::after{display:none!important;animation:none!important}
-}
 </style>
 </head>
 <body>
@@ -807,18 +776,157 @@ html[data-ln-snow-paused] #ln-team-bell::after{animation-play-state:paused!impor
  })();
  </script>
 <script type="module" id="compat-entry" src="compat-app.js?v=20261218-u-project-picks1"></script>
-<div id="ln-light-snow" aria-hidden="true"><i style="--x:4%;--s:2px;--d:15s;--delay:-1s;--drift:7px"></i><i style="--x:11%;--s:3px;--d:20s;--delay:-5s;--drift:-8px"></i><i style="--x:21%;--s:2px;--d:17s;--delay:-4s;--drift:12px"></i><i style="--x:33%;--s:2px;--d:22s;--delay:-2s;--drift:9px"></i><i style="--x:43%;--s:3px;--d:18s;--delay:-7s;--drift:-9px"></i><i style="--x:55%;--s:2px;--d:14s;--delay:-3s;--drift:7px"></i><i style="--x:66%;--s:2px;--d:19s;--delay:-9s;--drift:-12px"></i><i style="--x:79%;--s:3px;--d:23s;--delay:-0s;--drift:10px"></i><i style="--x:93%;--s:2px;--d:16s;--delay:-5s;--drift:-9px"></i><i style="--x:15%;--s:2px;--d:24s;--delay:-6s;--drift:10px"></i><i style="--x:30%;--s:3px;--d:19s;--delay:-2s;--drift:-8px"></i><i style="--x:62%;--s:2px;--d:22s;--delay:-3s;--drift:7px"></i><i style="--x:82%;--s:2px;--d:17s;--delay:-8s;--drift:-7px"></i><i style="--x:97%;--s:2px;--d:21s;--delay:-2s;--drift:-10px"></i></div>
-<script id="ln-light-snow-visibility">
+<style id="site-snow-style">
+#site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
+@media print,(prefers-reduced-motion:reduce){#site-snow{display:none!important}}
+</style>
+<canvas id="site-snow" aria-hidden="true"></canvas>
+<script id="site-snow-runtime">
 (() => {
-  const root=document.documentElement;
-  const pause=() => root.setAttribute("data-ln-snow-paused","");
-  const sync=() => {
-    if(document.hidden) pause();
-    else root.removeAttribute("data-ln-snow-paused");
-  };
+  "use strict";
+  const layer=document.getElementById("site-snow");
+  if(!layer) return;
+  let ctx;
+  try{ ctx=layer.getContext("2d"); }catch(_){ return; }
+  if(!ctx) return;
+  const FALL=300000, MELT=60000, FRAME=50, MAX_BANK=8;
+  const ledges="#nav button,#sumtabs button,[role=tab],details>summary,.topbar button,.repair-mast button,#btnAdd,#btnMonPdf,#btnMonImg,#btnMonText,#btnDayPdf,#btnDayImg,#btnDayText,#btnAddProj,#a-project-add-choice";
+  const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const flakes=[], banks=new WeakMap();
+  let edges=[], width=0, height=0, limit=28, timer=null, last=0, age=0, scan=0, spawnBudget=0, suspended=false;
+  const rnd=(min,max)=> min+Math.random()*(max-min);
+  const mobile=()=>width<=600;
+  const paused=()=>suspended || document.hidden || motion.matches;
+  function measure(){
+    const w=window.innerWidth,h=window.innerHeight;
+    if(w!==width||h!==height){
+      width=w;height=h;
+      const scale=Math.min(1,Math.sqrt(950000/Math.max(1,w*h)));
+      layer.width=Math.max(1,Math.round(w*scale));layer.height=Math.max(1,Math.round(h*scale));
+      ctx.setTransform(layer.width/Math.max(1,w),0,0,layer.height/Math.max(1,h),0,0);
+      limit=mobile()?30:46;
+      if(flakes.length>limit+12) flakes.length=limit+12;
+    }
+  }
+  function scanEdges(){
+    edges=[];
+    for(const el of document.querySelectorAll(ledges)){
+      const r=el.getBoundingClientRect();
+      if(r.width<26||r.height<17||r.bottom<5||r.top>height-2||r.right<3||r.left>width-3) continue;
+      let bank=banks.get(el);
+      if(!bank){bank={points:[],generation:-1};banks.set(el,bank);}
+      edges.push({el,bank,x:r.left,y:r.top+1,w:r.width});
+      if(edges.length===24) break;
+    }
+    edges.sort((a,b)=>a.y-b.y);
+  }
+  function flake(initial, active){
+    const direction=Math.random()<.5?-1:1;
+    const aim=active&&edges.length&&Math.random()<.45?edges[Math.floor(Math.random()*edges.length)]:null;
+    const x=aim?rnd(Math.max(2,aim.x+4),Math.min(width-2,aim.x+aim.w-4)):rnd(0,width);
+    return {x,y:initial?rnd(-10,height):aim?Math.max(-12,aim.y-rnd(35,125)):-rnd(5,32),r:rnd(1.25,3),vy:rnd(40,94),vx:direction*rnd(1,8),phase:rnd(0,6.28),spill:false};
+  }
+  function generation(){ return Math.floor(age/(FALL+MELT)); }
+  function bankPoints(bank,gen){
+    if(bank.generation!==gen){bank.points.length=0;bank.generation=gen;}
+    return bank.points;
+  }
+  function deposit(edge,p,gen){
+    const pts=bankPoints(edge.bank,gen);
+    const offset=Math.max(.05,Math.min(.95,(p.x-edge.x)/edge.w));
+    const match=pts.find(point=>Math.abs(point.x-offset)<.12);
+    if(match) match.h=Math.min(5,match.h+.65);
+    else if(pts.length<MAX_BANK) pts.push({x:offset,r:Math.min(12,p.r*2.3+2),h:rnd(1.4,2.3)});
+  }
+  function shake(e){
+    if(paused()) return;
+    const el=e.target&&e.target.closest?e.target.closest(ledges):null;
+    const edge=edges.find(item=>item.el===el);
+    if(!edge) return;
+    const points=bankPoints(edge.bank,generation());
+    let room=Math.min(11,Math.max(0,limit+12-flakes.length));
+    for(const point of points){
+      for(let j=0;j<2&&room>0;j++,room--) flakes.push({x:edge.x+point.x*edge.w+rnd(-3,3),y:edge.y-2,r:rnd(1.3,2.6),vy:rnd(100,154),vx:rnd(-37,37),phase:0,spill:true});
+    }
+    points.length=0;
+    scan=0;
+  }
+  function step(dt,falling,gen){
+    for(let i=flakes.length-1;i>=0;i--){
+      const p=flakes[i], prev=p.y;
+      p.phase+=dt*1.7;
+      p.x+=(p.vx+(p.spill?0:Math.sin(p.phase)*10))*dt;
+      if(p.spill) p.vy+=105*dt;
+      p.y+=p.vy*dt;
+      let hit=null;
+      if(falling&&!p.spill) hit=edges.find(e=>prev<e.y&&p.y>=e.y&&p.x>=e.x+3&&p.x<=e.x+e.w-3);
+      if(hit){deposit(hit,p,gen);flakes.splice(i,1);}
+      else if(p.y>height+16||p.x<-20||p.x>width+20) flakes.splice(i,1);
+    }
+    if(falling){
+      spawnBudget+=dt*(mobile()?7:10);
+      while(spawnBudget>=1&&flakes.length<limit){ flakes.push(flake(false,true));spawnBudget--; }
+      spawnBudget=Math.min(spawnBudget,1);
+    }else spawnBudget=0;
+  }
+  function paint(gen,bankOpacity){
+    ctx.clearRect(0,0,width,height);
+    ctx.fillStyle="#f3faff";ctx.strokeStyle="rgba(33,90,139,.60)";ctx.lineWidth=.85;
+    ctx.globalAlpha=.88;
+    ctx.beginPath();
+    for(const p of flakes){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,Math.PI*2);}
+    ctx.stroke();ctx.fill();
+    ctx.globalAlpha=.9*bankOpacity;
+    if(bankOpacity>0){
+      ctx.beginPath();
+      for(const edge of edges){
+        for(const p of bankPoints(edge.bank,gen)){
+          const x=edge.x+p.x*edge.w, r=Math.min(edge.w*.18,p.r+p.h*.65), y=edge.y;
+          ctx.moveTo(x-r,y);ctx.quadraticCurveTo(x,y-p.h*2,x+r,y);ctx.closePath();
+        }
+      }
+      ctx.stroke();ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  function frame(){
+    timer=null;
+    if(paused()) return;
+    const now=performance.now();
+    const elapsed=last?Math.max(0,now-last):0;
+    age+=elapsed; last=now;
+    measure();
+    if(now>=scan){scanEdges();scan=now+480;}
+    const phase=age%(FALL+MELT);
+    step(Math.min(.10,elapsed/1000),phase<FALL,generation());
+    paint(generation(),phase<FALL?1:Math.max(0,1-(phase-FALL)/MELT));
+    timer=window.setTimeout(frame,FRAME);
+  }
+  function stop(){
+    if(timer!==null) window.clearTimeout(timer);
+    timer=null;last=0;
+  }
+  function sync(){
+    if(paused()){
+      stop();
+      if(motion.matches){flakes.length=0;ctx.clearRect(0,0,width,height);}
+      return;
+    }
+    if(timer!==null)return;
+    measure();
+    if(!age&&!flakes.length){
+      for(let i=0;i<Math.round(limit*.77);i++) flakes.push(flake(true,false));
+    }
+    scan=0;frame();
+  }
+  document.addEventListener("click",e=>{shake(e);scan=0;},true);
   document.addEventListener("visibilitychange",sync);
-  window.addEventListener("pagehide",pause);
-  window.addEventListener("pageshow",sync);
+  window.addEventListener("resize",()=>{scan=0;});
+  window.addEventListener("scroll",()=>{scan=Math.min(scan,performance.now()+120);},{passive:true,capture:true});
+  window.addEventListener("pagehide",()=>{suspended=true;stop();});
+  window.addEventListener("pageshow",()=>{suspended=false;sync();});
+  if(motion.addEventListener) motion.addEventListener("change",sync);
+  else if(motion.addListener) motion.addListener(sync);
   sync();
 })();
 </script>
