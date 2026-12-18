@@ -781,7 +781,7 @@
 @media print,(prefers-reduced-motion:reduce){#site-snow{display:none!important}}
 </style>
 <canvas id="site-snow" aria-hidden="true"></canvas>
-<script id="site-snow-runtime" data-revision="smooth2">
+<script id="site-snow-runtime" data-revision="slow3">
 (() => {
   "use strict";
   const layer=document.getElementById("site-snow");
@@ -825,7 +825,7 @@
     const direction=Math.random()<.5?-1:1;
     const aim=active&&edges.length&&Math.random()<.45?edges[Math.floor(Math.random()*edges.length)]:null;
     const x=aim?rnd(Math.max(2,aim.x+4),Math.min(width-2,aim.x+aim.w-4)):rnd(0,width);
-    return {x,y:initial?rnd(-10,height):aim?Math.max(-12,aim.y-rnd(35,125)):-rnd(5,32),r:rnd(1.25,3),vy:rnd(34,73),vx:direction*rnd(1,8),phase:rnd(0,6.28),spill:false};
+    return {x,y:initial?rnd(-10,height):aim?Math.max(-12,aim.y-rnd(35,125)):-rnd(5,32),r:rnd(1.25,3),vy:rnd(20,44),vx:direction*rnd(.6,4.8),phase:rnd(0,6.28),spill:false};
   }
   function generation(){ return Math.floor(age/(FALL+MELT)); }
   function bankPoints(bank,gen){
@@ -855,8 +855,8 @@
   function step(dt,falling,gen){
     for(let i=flakes.length-1;i>=0;i--){
       const p=flakes[i], prev=p.y;
-      p.phase+=dt*1.7;
-      p.x+=(p.vx+(p.spill?0:Math.sin(p.phase)*10))*dt;
+      p.phase+=dt*(p.spill?1.7:1.02);
+      p.x+=(p.vx+(p.spill?0:Math.sin(p.phase)*6))*dt;
       if(p.spill) p.vy+=105*dt;
       p.y+=p.vy*dt;
       let hit=null;
