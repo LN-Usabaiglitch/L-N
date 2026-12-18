@@ -302,6 +302,31 @@
   #home-install-open{min-height:40px;font:inherit;font-weight:700;font-size:13px;border:1px solid #d7e1f4;border-radius:10px;padding:6px 11px;color:#172949;background:#f4f7fe;cursor:pointer}
   #home-install-status{margin:8px 0 0} #home-install-open:focus-visible{outline:2px solid #274165;outline-offset:2px}
 </style>
+<style id="ln-nav-motion-style">
+#nav[data-ln-motion]{position:relative;isolation:isolate}
+#nav[data-ln-motion] > button[data-v]{position:relative;background:transparent;color:var(--navy,#16255a)}
+#nav[data-ln-motion] > button[data-v]::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  border-radius:inherit;background:#fff
+}
+#nav[data-ln-motion] > button[data-v]:active{transform:none}
+#nav[data-ln-motion]::after{
+  content:"";position:absolute;left:0;top:0;z-index:-1;pointer-events:none;
+  width:var(--ln-tab-w);height:var(--ln-tab-h);
+  transform:translate3d(var(--ln-tab-x),var(--ln-tab-y),0);
+  border-radius:var(--ln-tab-r,10px);
+  background:linear-gradient(105deg,#ffcf8f,#ffe6bd);
+  box-shadow:0 2px 12px #f3a64959,inset 0 0 0 1px #f0ad5a;
+}
+#nav[data-ln-motion="slide"]::after{
+  transition:transform 280ms cubic-bezier(.22,.72,.22,1),width 280ms cubic-bezier(.22,.72,.22,1),height 280ms cubic-bezier(.22,.72,.22,1);
+}
+@media(prefers-reduced-motion:reduce){#nav[data-ln-motion="slide"]::after{transition:none}}
+@media(forced-colors:active){
+  #nav[data-ln-motion]::after,#nav[data-ln-motion] > button[data-v]::before{display:none}
+  #nav[data-ln-motion] > button[data-v][aria-current="page"]{background:Highlight;color:HighlightText;forced-color-adjust:none}
+}
+</style>
 <meta name="home-install-revision" content="v3-20261217">
 <style id="desktop-workspace">
 @media screen and (min-width:1024px){
@@ -932,6 +957,41 @@
   if(motion.addEventListener) motion.addEventListener("change",sync);
   else if(motion.addListener) motion.addListener(sync);
   sync();
+})();
+</script>
+<script id="ln-nav-motion" data-revision="slide-1">
+(() => {
+  const nav=document.getElementById("nav");
+  if(!nav||!window.MutationObserver||!window.requestAnimationFrame||
+     !window.CSS||!CSS.supports("width","var(--ln-tab-w)")||!CSS.supports("isolation","isolate")) return;
+  let frame=0, previous=null, geometry="";
+  const prop=(name,value)=>nav.style.setProperty("--ln-tab-"+name,value);
+  function sync(){
+    frame=0;
+    const active=nav.querySelector('button[data-v][aria-current="page"]');
+    if(!active||!active.offsetWidth||!active.offsetHeight){
+      nav.removeAttribute("data-ln-motion"); previous=null; geometry=""; return;
+    }
+    const bounds=[active.offsetLeft,active.offsetTop,active.offsetWidth,active.offsetHeight];
+    const key=bounds.join(":");
+    if(previous===active&&geometry===key)return;
+    const slide=previous!==null&&previous!==active;
+    nav.setAttribute("data-ln-motion",slide?"slide":"still");
+    ["x","y","w","h"].forEach((name,i)=>prop(name,bounds[i]+"px"));
+    prop("r",getComputedStyle(active).borderTopLeftRadius);
+    previous=active;geometry=key;
+  }
+  function schedule(){if(!frame)frame=window.requestAnimationFrame(sync);}
+  new MutationObserver(schedule).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-current","hidden","class","style"]});
+  if(window.ResizeObserver){
+    const ro=new ResizeObserver(schedule);
+    ro.observe(nav);
+    nav.querySelectorAll("button[data-v]").forEach(b=>ro.observe(b));
+  }
+  window.addEventListener("resize",schedule,{passive:true});
+  window.addEventListener("pageshow",schedule);
+  document.addEventListener("visibilitychange",schedule);
+  schedule();
 })();
 </script>
 </body>
