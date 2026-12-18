@@ -1609,6 +1609,35 @@ async function renderPng(R, logo) {
   x.fillStyle = C_LINE;
   x.fillRect(RM, H - 70, RW - 2 * RM, 2);
   txt(x, "ສ້າງໂດຍລະບົບສະຖິຕິລູກຄ້າ U-SABAI LAND AND HOUSE · " + nowStamp(), RW / 2, H - 30, rf(18, 400), C_MUTED, "center", RW - 2 * RM);
+  // A small Christmas sprig on the PNG footer rule. PDF and text exports stay unchanged.
+  x.save();
+  x.translate(RW - RM - 32, H - 69);
+  x.fillStyle = "#fff";
+  x.fillRect(-26, -12, 52, 24);
+  x.strokeStyle = "#3d694f";
+  x.lineWidth = 2.5;
+  x.lineCap = "round";
+  x.beginPath();
+  x.moveTo(-23, 5);
+  x.quadraticCurveTo(-7, 5, 14, -5);
+  x.moveTo(-15, 4);
+  x.lineTo(-22, -3);
+  x.moveTo(-7, 2);
+  x.lineTo(-14, -7);
+  x.moveTo(1, 0);
+  x.lineTo(-5, -9);
+  x.moveTo(-10, 3);
+  x.lineTo(-15, 9);
+  x.moveTo(-1, 1);
+  x.lineTo(-5, 8);
+  x.stroke();
+  x.fillStyle = "#a43840";
+  for (const [bx, by, br] of [[13, -5, 4], [20, -1, 3.6], [13, 4, 3.4]]) {
+    x.beginPath();
+    x.arc(bx, by, br, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.restore();
   const blob = await toBlob(c, "image/png");
   return { blob, previews: [URL.createObjectURL(blob)] };
 }
