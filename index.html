@@ -2,7 +2,7 @@
 <html lang="lo">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta name="ln-build" content="20261218-u-project-picks1">
+<meta name="ln-build" content="20261218-v-light-snow1">
 <script id="ln-routing">
 (function(){
   var src=new URL(location.href), p=src.searchParams;
@@ -349,6 +349,37 @@
 #ln-team-bell-dialog::backdrop{background:#0005}
 #ln-team-bell-list{padding-inline-start:22px;overflow-wrap:anywhere}
 #ln-team-bell-list li{padding:5px 0}
+</style>
+<style id="ln-light-snow-style">
+/* Decorative only: fixed size flakes, composited transport, no layout loop. */
+#ln-light-snow{position:fixed;inset:0;z-index:12;overflow:hidden;pointer-events:none;contain:strict}
+#ln-light-snow i{position:absolute;top:-8px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fcfdff;box-shadow:0 0 1px 1px #729cbd36;opacity:0;animation:ln-snow-drift var(--d) linear var(--delay) infinite}
+@keyframes ln-snow-drift{
+  0%{transform:translate3d(0,-2vh,0);opacity:0}
+  8%{opacity:.68}
+  46%{transform:translate3d(var(--drift),48vh,0)}
+  84%{opacity:.58}
+  100%{transform:translate3d(0,104vh,0);opacity:0}
+}
+#nav button[data-v="add"],#nav button[data-v="list"],#nav button[data-v="sum"],#btnAdd{position:relative}
+#nav button[data-v="add"]::after,#nav button[data-v="list"]::after,#nav button[data-v="sum"]::after,#btnAdd::after,#ln-team-bell::after{
+  content:"";position:absolute;pointer-events:none;inset-block-start:0;inset-inline-start:16%;width:min(39%,35px);height:3px;border-radius:70% 70% 42% 42%;opacity:0;
+  background:linear-gradient(90deg,#f7fcff22,#f7fcff,#f7fcffcc,#f7fcff15);
+  transform-origin:center top;animation:ln-snow-settle 3s ease-out 7s both;
+}
+#nav button[data-v="list"]::after{animation-delay:10s;inset-inline-start:29%}
+#nav button[data-v="sum"]::after{animation-delay:13s}
+#btnAdd::after{animation-delay:12s;inset-inline-start:11%}
+#ln-team-bell::after{animation-delay:14s;inset-inline-start:19%}
+@keyframes ln-snow-settle{from{transform:scale(.12,.2);opacity:0}to{transform:scale(1);opacity:.8}}
+html[data-ln-snow-paused] #ln-light-snow i,
+html[data-ln-snow-paused] #nav button[data-v]::after,
+html[data-ln-snow-paused] #btnAdd::after,
+html[data-ln-snow-paused] #ln-team-bell::after{animation-play-state:paused!important}
+@media(max-width:600px){#ln-light-snow i:nth-child(n+10){display:none}}
+@media(prefers-reduced-motion:reduce){
+  #ln-light-snow,#nav button[data-v="add"]::after,#nav button[data-v="list"]::after,#nav button[data-v="sum"]::after,#btnAdd::after,#ln-team-bell::after{display:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -776,5 +807,20 @@
  })();
  </script>
 <script type="module" id="compat-entry" src="compat-app.js?v=20261218-u-project-picks1"></script>
+<div id="ln-light-snow" aria-hidden="true"><i style="--x:4%;--s:2px;--d:15s;--delay:-1s;--drift:7px"></i><i style="--x:11%;--s:3px;--d:20s;--delay:-5s;--drift:-8px"></i><i style="--x:21%;--s:2px;--d:17s;--delay:-4s;--drift:12px"></i><i style="--x:33%;--s:2px;--d:22s;--delay:-2s;--drift:9px"></i><i style="--x:43%;--s:3px;--d:18s;--delay:-7s;--drift:-9px"></i><i style="--x:55%;--s:2px;--d:14s;--delay:-3s;--drift:7px"></i><i style="--x:66%;--s:2px;--d:19s;--delay:-9s;--drift:-12px"></i><i style="--x:79%;--s:3px;--d:23s;--delay:-0s;--drift:10px"></i><i style="--x:93%;--s:2px;--d:16s;--delay:-5s;--drift:-9px"></i><i style="--x:15%;--s:2px;--d:24s;--delay:-6s;--drift:10px"></i><i style="--x:30%;--s:3px;--d:19s;--delay:-2s;--drift:-8px"></i><i style="--x:62%;--s:2px;--d:22s;--delay:-3s;--drift:7px"></i><i style="--x:82%;--s:2px;--d:17s;--delay:-8s;--drift:-7px"></i><i style="--x:97%;--s:2px;--d:21s;--delay:-2s;--drift:-10px"></i></div>
+<script id="ln-light-snow-visibility">
+(() => {
+  const root=document.documentElement;
+  const pause=() => root.setAttribute("data-ln-snow-paused","");
+  const sync=() => {
+    if(document.hidden) pause();
+    else root.removeAttribute("data-ln-snow-paused");
+  };
+  document.addEventListener("visibilitychange",sync);
+  window.addEventListener("pagehide",pause);
+  window.addEventListener("pageshow",sync);
+  sync();
+})();
+</script>
 </body>
 </html>
