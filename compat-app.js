@@ -1590,86 +1590,149 @@ async function renderPdf(R, logo) {
   }
   return { blob: buildPdf(jpegs, R.title + " " + R.period), previews };
 }
-async function renderPng(R, logo) {
-  const blocks = reportBlocks(R, logo, true);
-  const H = blocks.reduce((a, b) => a + b.h, 0) + 84;
+// Seasonal layout for the existing PNG export only.
+async function renderPng(R, logo, showContacts) {
+  const W = RW - 2 * RM, rose = "#891733", red = "#9c1938";
+  const total = R.rows.length;
+  const summaryOnly = !showContacts || R.rows.some(r => r.masked);
+  const contacts = showContacts ? R.rows.filter(r => !r.masked).slice(0,IMG_MAX_ROWS) : [];
+  const contactTotal = showContacts ? R.rows.filter(r => !r.masked).length : 0;
+  const normalize = s => String(s || "").normalize("NFKC").trim().toLowerCase();
+  const follow = s => /^(?:ຕິດຕາມ(?:ຕໍ່)?|ติดตาม(?:ต่อ)?|follow[ -]?up)$/.test(normalize(s).replace(/\s+(?=ຕໍ່|ต่อ)/g,""));
+  const palette = s => {
+    s = normalize(s);
+    if (/(?:facebook|เฟซบุ๊ก|ເຟສບຸກ)/.test(s) || /^(?:fb|ເພຈ fb)$/.test(s)) return ["#1877f2","#145cbe","#dceafb"];
+    if (/(?:tik\s*tok|ติ๊กต็อก|ຕິກຕອກ)/.test(s)) return ["#16171a","#18191e","#ede9ea"];
+    if (/(?:ປ້າຍ.*ໂຄສະນາ|ป้าย.*โฆษณา|billboard)/.test(s)) return ["#efba28","#795300","#f6ebc8"];
+    return ["#93657a","#603d50","#f1e7ec"];
+  };
+  const limitRows = entries => entries.length <= 8 ? entries : [...entries.slice(0,7), {label:"ອື່ນໆ", n:entries.slice(7).reduce((a,r)=>a+r.n,0)}];
+  const rawSource = summaryOnly ? [] : R.B.sr;
+  // Keep all saved labels separate, and retain the requested channel colors even in a long catalog.
+  const pinnedSource = r => palette(r.label)[0] !== "#93657a";
+  const sources = limitRows(rawSource.length <= 8 ? rawSource : [...rawSource.filter(pinnedSource), ...rawSource.filter(r=>!pinnedSource(r))]);
+  const keptStatuses = summaryOnly ? [] : R.B.st.filter(r => !follow(r.label));
+  const statuses = limitRows(keptStatuses), projects = summaryOnly ? [] : R.B.pj.slice(0,8);
+  const statusNote = !summaryOnly && keptStatuses.length !== R.B.st.length ? "ສະແດງສະເພາະສະຖານະທີ່ເລືອກ" : "";
+  const projectNote = !summaryOnly ? [R.B.multi ? "1 ຄົນອາດສົນໃຈຫຼາຍໂຄງການ" : "",R.B.pj.length>8 ? "ອີກ "+(R.B.pj.length-8)+" ໂຄງການ" : ""].filter(Boolean).join(" · ") : "";
+  const days = (R.counts || []).length > 1 ? R.counts : [];
+  const datesH = days.length ? 88 + Math.ceil(days.length/3)*35 : 0;
+  const cardH = (n,note) => 86 + 58*Math.max(1,n) + (note ? 36 : 0);
+  const sourceH = cardH(sources.length,true), splitH = Math.max(cardH(statuses.length,statusNote),cardH(projects.length,projectNote));
+  const listH = showContacts ? 110+52*Math.max(1,contacts.length)+(contactTotal>contacts.length?38:0) : 0;
+  const H = 433+sourceH+18+splitH+(listH ? listH+18 : 0)+(datesH ? datesH+18 : 0)+80;
   const c = document.createElement("canvas");
   c.width = RW;
   c.height = H;
   const x = c.getContext("2d");
-  x.fillStyle = "#fff";
-  x.fillRect(0, 0, RW, H);
-  let y = 0;
-  blocks.forEach((b) => {
-    x.save();
-    b.draw(x, y);
-    x.restore();
-    y += b.h;
+  const box = (bx,by,bw,bh,r,fill,stroke) => {
+    rrect(x,bx,by,bw,bh,r);
+    x.fillStyle=fill; x.fill();
+    if(stroke){x.lineWidth=2;x.strokeStyle=stroke;x.stroke();}
+  };
+  const text = (s,px,py,size,weight,color,align,max) => txt(x,s,px,py,rf(size,weight),color,align,max);
+  x.fillStyle="#fff"; x.fillRect(0,0,RW,H);
+  const header=x.createLinearGradient(18,18,RW-18,255);
+  header.addColorStop(0,"#780e2b");header.addColorStop(.48,"#a71838");header.addColorStop(1,"#bf2945");
+  box(17,17,RW-34,261,4,header);
+  let tx=RM;
+  if(logo && logo.width && logo.height){
+    const scale=Math.min(116/logo.width,104/logo.height), lw=logo.width*scale, lh=logo.height*scale;
+    x.drawImage(logo,RM,106-lh/2,lw,lh); tx+=140;
+  }
+  const titleW=RW-tx-287;
+  text("U-SABAI LAND AND HOUSE",tx,70,21,700,"#ffe8ee","left",titleW);
+  text(R.title,tx,132,49,700,"#fff","left",titleW);
+  box(tx,154,Math.min(titleW,550),52,8,"#73112c","#d98da0");
+  text(R.period,tx+15,190,27,700,"#fff","left",Math.min(titleW,550)-30);
+  if(R.sub && !R.sub.startsWith("ລາຍງານສາທາລະນະ")) text(R.sub,tx,242,23,400,"#fff6f8","left",titleW);
+  x.save();
+  x.translate(RW-217,17);
+  x.strokeStyle="#fce5eb"; x.lineWidth=2;
+  for(const [cx,cy,r,color] of [[78,105,30,"#fce9ef"],[145,59,21,"#db7290"]]){
+    x.beginPath();x.moveTo(cx,0);x.lineTo(cx,cy-r);x.stroke();
+    box(cx-6,cy-r-3,12,8,2,"#f6cc82");
+    x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=color;x.fill();x.stroke();
+    x.strokeStyle=r===30?"#b44e68":"#ffe5ee";
+    x.beginPath();x.moveTo(cx-r+4,cy-5);x.quadraticCurveTo(cx,cy+12,cx+r-4,cy-5);x.stroke();
+    x.strokeStyle="#fce5eb";
+  }
+  for(const [cx,cy,r] of [[24,56,7],[128,132,9],[47,165,6],[180,103,5],[111,195,4]]){
+    x.beginPath();x.moveTo(cx-r,cy);x.lineTo(cx+r,cy);x.moveTo(cx,cy-r);x.lineTo(cx,cy+r);x.stroke();
+  }
+  x.restore();
+  const hero=x.createLinearGradient(RM,255,RW-RM,407);
+  hero.addColorStop(0,"#152942");hero.addColorStop(1,"#233f60");
+  box(RM,252,W,158,23,hero);
+  text("ຍອດລວມ",RM+36,308,22,700,"#dbeafa","left");
+  text("ລູກຄ້າທັງໝົດ",RM+36,363,42,700,"#fff","left",W-485);
+  text(total,RW-RM-158,372,98,700,"#fff","right",340);
+  text(showContacts || !R.rows.some(r=>r.status===maskedPending) ? "ຄົນ" : "ລາຍການ",RW-RM-34,369,29,700,"#fff","right");
+  let y=433;
+  const empty=summaryOnly && total ? "ບໍ່ສະແດງລາຍລະອຽດໃນລາຍງານນີ້" : "ບໍ່ມີຂໍ້ມູນ";
+  box(RM,y,W,sourceH,17,"#fff7f9","#e3bdc7");
+  text("ເຫັນໂຄສະນາຈາກໃສ?",RM+26,y+49,38,700,rose,"left",W-52);
+  if(!sources.length) text(empty,RM+26,y+105,27,400,C_MUTED,"left",W-52);
+  sources.forEach((row,i)=>{
+    const py=y+105+i*58;
+    const [bar,ink,track]=palette(row.label);
+    const barX=RM+350, barW=W-530;
+    text(row.label,RM+26,py,29,700,ink,"left",307);
+    box(barX,py-17,barW,14,7,track);
+    if(row.n>0) box(barX,py-17,Math.max(4,barW*Math.min(1,row.n/Math.max(1,total))),14,7,bar);
+    text(row.n+" ຄົນ",RW-RM-26,py+2,33,700,ink,"right",145);
   });
-  x.fillStyle = C_LINE;
-  x.fillRect(RM, H - 70, RW - 2 * RM, 2);
-  txt(x, "ສ້າງໂດຍລະບົບສະຖິຕິລູກຄ້າ U-SABAI LAND AND HOUSE · " + nowStamp(), RW / 2, H - 30, rf(18, 400), C_MUTED, "center", RW - 2 * RM);
-  // A small Christmas sprig on the PNG footer rule. PDF and text exports stay unchanged.
-  x.save();
-  x.translate(RW - RM - 32, H - 69);
-  x.fillStyle = "#fff";
-  x.fillRect(-26, -12, 52, 24);
-  x.strokeStyle = "#3d694f";
-  x.lineWidth = 2.5;
-  x.lineCap = "round";
-  x.beginPath();
-  x.moveTo(-23, 5);
-  x.quadraticCurveTo(-7, 5, 14, -5);
-  x.moveTo(-15, 4);
-  x.lineTo(-22, -3);
-  x.moveTo(-7, 2);
-  x.lineTo(-14, -7);
-  x.moveTo(1, 0);
-  x.lineTo(-5, -9);
-  x.moveTo(-10, 3);
-  x.lineTo(-15, 9);
-  x.moveTo(-1, 1);
-  x.lineTo(-5, 8);
-  x.stroke();
-  x.fillStyle = "#a43840";
-  for (const [bx, by, br] of [[13, -5, 4], [20, -1, 3.6], [13, 4, 3.4]]) {
-    x.beginPath();
-    x.arc(bx, by, br, 0, Math.PI * 2);
-    x.fill();
+  if(!summaryOnly && sources.length) text("ອີງຕາມລາຍການຫຼ້າສຸດໃນໄລຍະທີ່ເລືອກ",RM+26,y+sourceH-15,21,400,C_MUTED,"left",W-52);
+  y+=sourceH+18;
+  const half=(W-18)/2;
+  const list = (bx,title,entries,note) => {
+    box(bx,y,half,splitH,17,"#fff","#edd9df");
+    text(title,bx+26,y+50,34,700,rose,"left",half-52);
+    if(!entries.length) text(keptStatuses.length===0&&note===statusNote&&note?"ບໍ່ມີສະຖານະໃນສ່ວນນີ້":empty,bx+26,y+105,26,400,C_MUTED,"left",half-52);
+    entries.forEach((row,i)=>{
+      const py=y+105+i*58;
+      if(i){x.fillStyle="#f1dfe4";x.fillRect(bx+26,py-38,half-52,1);}
+      text(row.label,bx+26,py,29,700,C_INK,"left",half-192);
+      text(row.n+" ຄົນ",bx+half-26,py,33,700,rose,"right",145);
+    });
+    if(note) text(note,bx+26,y+splitH-15,21,400,C_MUTED,"left",half-52);
+  };
+  list(RM,"ສະຖານະລູກຄ້າ",statuses,statusNote);
+  list(RM+half+18,"ໂຄງການທີ່ສົນໃຈ",projects,projectNote);
+  y+=splitH;
+  if(showContacts){
+    y+=18;
+    box(RM,y,W,listH,17,"#fff","#e3bdc7");
+    text("ລາຍຊື່ ແລະ ເບີໂທລູກຄ້າ",RM+26,y+47,34,700,rose,"left",W-300);
+    box(RW-RM-241,y+19,215,38,8,"#fce9ee");
+    text("ສະເພາະທີມງານ",RW-RM-45,y+46,23,700,rose,"right",185);
+    box(RM+22,y+67,W-44,39,5,"#fff4f6");
+    const phoneX=RM+Math.round(W*.62);
+    text("ຊື່ລູກຄ້າ",RM+36,y+95,25,700,rose,"left");
+    text("ເບີໂທລະສັບ",phoneX,y+95,25,700,rose,"left");
+    if(!contacts.length) text("ບໍ່ມີຂໍ້ມູນ",RM+36,y+145,27,400,C_MUTED,"left");
+    contacts.forEach((row,i)=>{
+      const py=y+143+i*52;
+      if(i){x.fillStyle="#f1dfe4";x.fillRect(RM+27,py-36,W-54,1);}
+      text(labelOf(row),RM+36,py,29,700,C_INK,"left",phoneX-RM-62);
+      text(fmtPhone(row.phone),phoneX,py,28,700,C_INK,"left",RW-RM-phoneX-26);
+    });
+    if(contactTotal>contacts.length) text("ສະແດງ "+contacts.length+" / "+contactTotal+" ຄົນ · ເບິ່ງລາຍຊື່ຄົບໃນລະບົບ",RM+26,y+listH-15,22,400,C_MUTED,"left",W-52);
+    y+=listH;
   }
-  x.restore();
-  // Companion ornament at the left end of the PNG footer rule.
-  x.save();
-  x.translate(RM + 37, H - 69);
-  x.fillStyle = "#fff";
-  x.fillRect(-37, -13, 74, 29);
-  x.fillStyle = "#3d694f";
-  x.beginPath();
-  x.moveTo(0, -8);
-  for (const [px, py] of [[8,0],[5,0],[12,6],[8,6],[15,11],[-15,11],[-8,6],[-12,6],[-5,0],[-8,0]]) x.lineTo(px,py);
-  x.closePath();
-  x.fill();
-  x.fillStyle = "#ac7a51";
-  x.fillRect(-2, 11, 4, 4);
-  x.fillStyle = "#bc8c3c";
-  x.beginPath();
-  x.moveTo(0,-12); x.lineTo(2.4,-9.6); x.lineTo(0,-7.2); x.lineTo(-2.4,-9.6); x.closePath();
-  x.fill();
-  x.strokeStyle = "#7299ad";
-  x.lineWidth = 1.5;
-  x.lineCap = "round";
-  for (const [cx, cy, radius] of [[-26,-1,4.5],[26,2,4]]) {
-    x.beginPath();
-    for (let arm = 0; arm < 3; arm++) {
-      const theta = arm * Math.PI / 3, dx = Math.cos(theta) * radius, dy = Math.sin(theta) * radius;
-      x.moveTo(cx-dx, cy-dy);
-      x.lineTo(cx+dx, cy+dy);
-    }
-    x.stroke();
+  if(days.length){
+    y+=18;
+    box(RM,y,W,datesH,17,"#fff","#edd9df");
+    text("ວັນທີທີ່ເລືອກ",RM+26,y+45,31,700,rose,"left");
+    days.forEach((d,i)=>text(d.date+" · "+d.count,RM+26+(i%3)*((W-52)/3),y+82+Math.floor(i/3)*35,22,400,C_INK,"left",(W-52)/3-12));
   }
-  x.restore();
-  const blob = await toBlob(c, "image/png");
-  return { blob, previews: [URL.createObjectURL(blob)] };
+  x.strokeStyle="#e8cbd3";x.lineWidth=2;x.beginPath();x.moveTo(RM,H-58);x.lineTo(RW-RM,H-58);x.stroke();
+  text(showContacts?"ລາຍງານພາຍໃນ · "+nowStamp():"ລາຍງານສາທາລະນະ · ບໍ່ສະແດງຊື່ ແລະເບີໂທ",RM,H-29,20,400,C_MUTED,"left",W-290);
+  text("CHRISTMAS EDITION",RW-RM,H-29,18,700,rose,"right");
+  x.strokeStyle=red;x.lineWidth=3;x.strokeRect(3,3,RW-6,H-6);
+  x.strokeStyle="#c98a9b";x.lineWidth=1.5;x.strokeRect(11,11,RW-22,H-22);
+  const blob=await toBlob(c,"image/png");
+  return {blob,previews:[URL.createObjectURL(blob)]};
 }
 var isTouch = () => {
   try {
@@ -1739,9 +1802,10 @@ async function makeReport(kind, fmt) {
   btn.disabled = true;
   btn.textContent = "ກຳລັງສ້າງ…";
   try {
+    if(fmt === "png" && privateExport && !await verifyTeam()) return;
     await reportFonts();
     const logo = await reportLogo();
-    const out = fmt === "pdf" ? await renderPdf(R, logo) : await renderPng(R, logo);
+    const out = fmt === "pdf" ? await renderPdf(R, logo) : await renderPng(R, logo, privateExport);
     if(privateExport && (!teamReady || exportCycle!==teamCycle)){out.previews.forEach(u=>URL.revokeObjectURL(u));return;}
     const name = R.file + "." + fmt;
     let file;
