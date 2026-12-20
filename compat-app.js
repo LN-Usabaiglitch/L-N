@@ -1590,9 +1590,22 @@ async function renderPdf(R, logo) {
   }
   return { blob: buildPdf(jpegs, R.title + " " + R.period), previews };
 }
+// Decode the small embedded snow cap only when generating a report PNG.
+let reportWinterSnow;
+function loadReportWinterSnow() {
+  if (!reportWinterSnow) {
+    reportWinterSnow = new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = "data:image/png;base64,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";
+    });
+  }
+  return reportWinterSnow;
+}
 // Seasonal layout for the existing PNG export only.
 async function renderPng(R, logo, showContacts) {
-  const W = RW - 2 * RM, rose = "#891733", red = "#9c1938";
+  const W = RW - 2 * RM, rose = "#891733", red = "#9c1938", reportBlue = "#1b3d60";
   const total = R.rows.length;
   const summaryOnly = !showContacts || R.rows.some(r => r.masked);
   const contacts = showContacts ? R.rows.filter(r => !r.masked).slice(0,IMG_MAX_ROWS) : [];
@@ -1664,14 +1677,23 @@ async function renderPng(R, logo, showContacts) {
   const hero=x.createLinearGradient(RM,255,RW-RM,407);
   hero.addColorStop(0,"#152942");hero.addColorStop(1,"#233f60");
   box(RM,252,W,158,23,hero);
+  const snowCap = await loadReportWinterSnow();
+  if (snowCap) {
+    x.save();
+    x.shadowColor = "rgba(7,26,45,.28)";
+    x.shadowOffsetY = 3;
+    x.shadowBlur = 4;
+    x.drawImage(snowCap, RM+8, R.sub && !R.sub.startsWith("ລາຍງານສາທາລະນະ") ? 244 : 240, 420, 37);
+    x.restore();
+  }
   text("ຍອດລວມ",RM+36,308,22,700,"#dbeafa","left");
   text("ລູກຄ້າທັງໝົດ",RM+36,363,42,700,"#fff","left",W-485);
   text(total,RW-RM-158,372,98,700,"#fff","right",340);
   text(showContacts || !R.rows.some(r=>r.status===maskedPending) ? "ຄົນ" : "ລາຍການ",RW-RM-34,369,29,700,"#fff","right");
   let y=433;
   const empty=summaryOnly && total ? "ບໍ່ສະແດງລາຍລະອຽດໃນລາຍງານນີ້" : "ບໍ່ມີຂໍ້ມູນ";
-  box(RM,y,W,sourceH,17,"#fff7f9","#e3bdc7");
-  text("ເຫັນໂຄສະນາຈາກໃສ?",RM+26,y+49,38,700,rose,"left",W-52);
+  box(RM,y,W,sourceH,17,"#f3f8fc","#cddce8");
+  text("ເຫັນໂຄສະນາຈາກໃສ?",RM+26,y+49,38,700,reportBlue,"left",W-52);
   if(!sources.length) text(empty,RM+26,y+105,27,400,C_MUTED,"left",W-52);
   sources.forEach((row,i)=>{
     const py=y+105+i*58;
@@ -1686,14 +1708,14 @@ async function renderPng(R, logo, showContacts) {
   y+=sourceH+18;
   const half=(W-18)/2;
   const list = (bx,title,entries,note) => {
-    box(bx,y,half,splitH,17,"#fff","#edd9df");
-    text(title,bx+26,y+50,34,700,rose,"left",half-52);
+    box(bx,y,half,splitH,17,"#fbfdff","#cddce8");
+    text(title,bx+26,y+50,34,700,reportBlue,"left",half-52);
     if(!entries.length) text(keptStatuses.length===0&&note===statusNote&&note?"ບໍ່ມີສະຖານະໃນສ່ວນນີ້":empty,bx+26,y+105,26,400,C_MUTED,"left",half-52);
     entries.forEach((row,i)=>{
       const py=y+105+i*58;
-      if(i){x.fillStyle="#f1dfe4";x.fillRect(bx+26,py-38,half-52,1);}
+      if(i){x.fillStyle="#e2ebf3";x.fillRect(bx+26,py-38,half-52,1);}
       text(row.label,bx+26,py,29,700,C_INK,"left",half-192);
-      text(row.n+" ຄົນ",bx+half-26,py,33,700,rose,"right",145);
+      text(row.n+" ຄົນ",bx+half-26,py,33,700,reportBlue,"right",145);
     });
     if(note) text(note,bx+26,y+splitH-15,21,400,C_MUTED,"left",half-52);
   };
@@ -1702,18 +1724,18 @@ async function renderPng(R, logo, showContacts) {
   y+=splitH;
   if(showContacts){
     y+=18;
-    box(RM,y,W,listH,17,"#fff","#e3bdc7");
-    text("ລາຍຊື່ ແລະ ເບີໂທລູກຄ້າ",RM+26,y+47,34,700,rose,"left",W-300);
-    box(RW-RM-241,y+19,215,38,8,"#fce9ee");
-    text("ສະເພາະທີມງານ",RW-RM-45,y+46,23,700,rose,"right",185);
-    box(RM+22,y+67,W-44,39,5,"#fff4f6");
+    box(RM,y,W,listH,17,"#fbfdff","#cddce8");
+    text("ລາຍຊື່ ແລະ ເບີໂທລູກຄ້າ",RM+26,y+47,34,700,reportBlue,"left",W-300);
+    box(RW-RM-241,y+19,215,38,8,"#e5eef7");
+    text("ສະເພາະທີມງານ",RW-RM-45,y+46,23,700,reportBlue,"right",185);
+    box(RM+22,y+67,W-44,39,5,"#eaf2f9");
     const phoneX=RM+Math.round(W*.62);
-    text("ຊື່ລູກຄ້າ",RM+36,y+95,25,700,rose,"left");
-    text("ເບີໂທລະສັບ",phoneX,y+95,25,700,rose,"left");
+    text("ຊື່ລູກຄ້າ",RM+36,y+95,25,700,reportBlue,"left");
+    text("ເບີໂທລະສັບ",phoneX,y+95,25,700,reportBlue,"left");
     if(!contacts.length) text("ບໍ່ມີຂໍ້ມູນ",RM+36,y+145,27,400,C_MUTED,"left");
     contacts.forEach((row,i)=>{
       const py=y+143+i*52;
-      if(i){x.fillStyle="#f1dfe4";x.fillRect(RM+27,py-36,W-54,1);}
+      if(i){x.fillStyle="#e2ebf3";x.fillRect(RM+27,py-36,W-54,1);}
       text(labelOf(row),RM+36,py,29,700,C_INK,"left",phoneX-RM-62);
       text(fmtPhone(row.phone),phoneX,py,28,700,C_INK,"left",RW-RM-phoneX-26);
     });
@@ -1722,11 +1744,11 @@ async function renderPng(R, logo, showContacts) {
   }
   if(days.length){
     y+=18;
-    box(RM,y,W,datesH,17,"#fff","#edd9df");
-    text("ວັນທີທີ່ເລືອກ",RM+26,y+45,31,700,rose,"left");
+    box(RM,y,W,datesH,17,"#fbfdff","#cddce8");
+    text("ວັນທີທີ່ເລືອກ",RM+26,y+45,31,700,reportBlue,"left");
     days.forEach((d,i)=>text(d.date+" · "+d.count,RM+26+(i%3)*((W-52)/3),y+82+Math.floor(i/3)*35,22,400,C_INK,"left",(W-52)/3-12));
   }
-  x.strokeStyle="#e8cbd3";x.lineWidth=2;x.beginPath();x.moveTo(RM,H-58);x.lineTo(RW-RM,H-58);x.stroke();
+  x.strokeStyle="#cddce8";x.lineWidth=2;x.beginPath();x.moveTo(RM,H-58);x.lineTo(RW-RM,H-58);x.stroke();
   text(showContacts?"ລາຍງານພາຍໃນ · "+nowStamp():"ລາຍງານສາທາລະນະ · ບໍ່ສະແດງຊື່ ແລະເບີໂທ",RM,H-29,20,400,C_MUTED,"left",W-290);
   text("CHRISTMAS EDITION",RW-RM,H-29,18,700,rose,"right");
   x.strokeStyle=red;x.lineWidth=3;x.strokeRect(3,3,RW-6,H-6);
