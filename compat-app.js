@@ -1590,22 +1590,88 @@ async function renderPdf(R, logo) {
   }
   return { blob: buildPdf(jpegs, R.title + " " + R.period), previews };
 }
-// Decode the small embedded snow cap only when generating a report PNG.
-let reportWinterSnow;
-function loadReportWinterSnow() {
-  if (!reportWinterSnow) {
-    reportWinterSnow = new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAAAlCAMAAAA6CW3OAAABgFBMVEXP1eGOl6fQ1eJ6kKGLk6Sss8LQzeaOlaWj4uKvr9uwuMSWeZ7/AAD/AP///wDJ0N8Af/9Vf39VqlV//3+psbu9w9HloaH/qv/l5aE/P38/f39tbZGqVVWZzJm6xM2+w8//f3///38AAADk6fTT2Oawt8fEytj////c4u6Rmaq8wtGbo7Sjq7vL0d5/f3/t8fmPmKiMlaapqauSmK2NlqeNl6eNlqcA//+NlqfU2ubT2OPT2eXc4u6lrsDIydPW3OmosL7W3OjM093i5/Lb4u3b4ex/f/+7vLx///+WpLDO09cAAP+Vl5m6u9Oao7PX3emZorGao7O4ydCLjKbHy9fa4OuJipuiq7rQ1uObo7NVVVWiqbjh5/EAf39Vqqp/f7SjqLehqbeqqv+ttMN8fJCbo7SYorPL0d0A/wB5ipJ5lJaHjqKHkJ+ZmcyFjJyqVaqkrLyxt8XEytZVVap/v7+aubm8xM27ws/Gy9hmZm6EjZ2Hj6GKkp64f7iqqlWkrbx/UEW2AAAAgHRSTlOeXGwVqaAO5AQGVgkBAQHpAgYDAiSyBAMEBAQHAwVOywICAPv8/PwB+/n8+vv8Avwx0gUUTXGxAY9uL0/Q+xKP+64u1rCSAgYCFBEBCAvOzy6wEBAobRTMGFIDkK8CAwUxTQPSDmyRSQERDCzoBSoDrCxQAwQIKG3JBvaOLgQDbofo9pAAABPASURBVHjatVsHYyJXkmai83rDbbh81xnobpomSwiBhIRAKGukSZ7gmfEE55ztv75Vr+qlBo293rs3lgQd3quq76uv6mG65CwfnZ0Qx3YYdkJ9FA+l/BM64cJdcAxuWTJdWBzq6MKf4n0prSZO4qL4x3F2+ZA4yEdDewY0Pgd7doyD6UX2hOHyONDxxSvUO31+icvGYvB3sLHaWx+tb633Vldv3hzkS5zddpbZUVpi107o6GspBMt8SSez05WN1dUVGPBqNpgN8r0BQ4UDce44y2MQqnn/pGcOndn12crKau9GT0w7+M+f7JAqgpjjf5lONPHxihjHwhI55jdnGzDv6uqNVZo4XcTJNo7PvxsW/S9YYM3D6C0lwN7G6qjvwojcCMboYLTe662ubFw//up0Y7CxMfjyekixS3fCl4GkZpxMJhsbEP9T8MeZvKYumFwHZ+H4ag/G1njchyVddxNGf7Pf74/W13twPheElQ44zo7j/G0Gdjxdvfz0ae8pWHYsaBSGr+IFE0GJvw1mGxuXt7bGfeGKmHYsSLcxyCfvviXBd+R/IoCTUOaRk84Gg5UbeD9Y05cx2DgFbMDUg01Xjk33YLS1Ojh2tpfCFEp0ijLwrpG7dOIZcGLwx49ndNG7xlT/Y897c2NlHSJVYwswaG5NvIui/sFBH/6NRqPLn11++sYk7zBLLgRpB7PydHV9/S646vbHEKfSZXD25mC2BxzvrW+NN6W7tVrNXTL6IwAQYnPq3Bxsv7sNbkDsANJ+P2JI++MxBB/g34MlZ39xZrPZyuUbN8Z3NxcmiyJ3c7wO2GO2Hs+uO+nNyd5gsDfb25tIuZjdvD6ANLlRGt91dSDE3ZuIWKTs1SchNr2V478UlY90hMXppsg9pKlW83SytzeYzL84xrMrkPFbWzcg7fEiqXuCeK8hqE64i4eOZyKHanJlGO7SAScOwNXT42Olo4sgweG3Bp/1RgfWJDUILQJ9d3TgGkGo8UuxYkRLi+XFL0irMWTa+tZWb+vu3f4yi+CC9a1eD6wa3R0rbplkw8k8eTXk6Wi8fmMLsvXu1mg83oIs690QKT3GlHYLAGnzF3Eno/vr66s3TymnMby5pU29rU1BR+BUCZMSeAa2ro9GWyMoK3fHIB16zk0Qkd7q0+O9iQrmh04+QPWAKqQvjDxPIwSB8pYABqk1Wj3du6/LngESHJuc9sb9BYeEii4HHs7gOrC2MdCSC+8QF9BNLgO6LJjiSvHj8bURq8SyQSm9PLHtaT2eVliB+QTBhXoAySlbCmcGNXGrL4SipmePXHv9xbVgOsh5zD1ZD9ZHB6wernk3zUcQeZGKhA6eyKjeV0syadtxNkoH3iIOkRVLY3jC5wJCCin7nhrzSBtCnLItV2U1EtHES10GHFKqaEVN/GAoSchqRryWYAhTea5tIbOwPx6N+6KEAT49kdW12sshN6WTCKSYFEWbYt6CtdFiYD1Pix/zUcUOWovLX805mUpK6vZOR0ugkNqw5LBnwpMkiRfIF5wuZjQL+WZjaEhnxEOTirgYqV+yHl4cRSm8BfiLbKIgGaSD6Ea/BqGFpNVmG7yLLszuSCmKcWgJ20uf2Zm07eyVPFrB08swyMuVy0LIC3gk+GMEwtI5m8WyCtVsNSJGkdRpkeG0UahS/lwEEKt9pD1xaeIADJVGuMRkZQz9+WXNNMpmpEFi9Y8uEOVaUfPRAFOVXJvzhNLXeyKXSrzH+7TkuboDcAsqeREb+BLwuwIjqEicTJBqrmVA5OmoW5LB5FJCx1Vj0dma0ho2QkdG8TkSbLMCI00INFN+OUcWzqrzEpJoUV4vTMXIomt0IekVhN7X/4ZNTYm1jjCitDPrR7LgkbDMs3AHZCo0OJ+Yr1GhGHksgeREjTpHTlisPpxHtheW+uvUi5SGR9yLSBmJFiXaLHNyjcjuOkhBa+beYpEgtZrR1sjqYddDq74uFyBhCV3G2iEAkZVa1Us89lmqQJoJrZPOuq6lY2YVId3Q+hnJgkQo+QooS+uYwbCsWXBrVAhciUixTYwu1J9okXey5HLvaLdRkcoxL5LnbeyLOwAWfnfxuFbPhWwoWBjpLpYk0agd8j6TkJG97SCPvvkUBA9B2nE+8/T1kSR+IgpMUEkCTgLPJro1NEp63ZoZ0Ch6ebCxfStMrxAyXJU1V6WwbFTMxtFcS7iD3kVmu2IHXmaQ6iAoot6yLbvJDzfSJWmx27ckgTqtqKDwke2tJJK6HwrI17A3KqHYffWN50YFUiaEECZGhRPDFDhTCjHb8CIECa+mM65qfAkhzWur6AlxTHTuFCsGl/yo6HriJYEeFlIFcTYL4kUtsdWmvSRHCnGNVDZEZh8QuQUuu9Z2MDInS7CIUyhdVzWdHFYI6p+nDNJlzBJAhS6lOwkhn7oBK2WMqlPA7W0RPDxjVyPSbdYAJo0rJyOBtLKBG2ErD43VkiTRALG8JjZGHGOTdZ5qkyOOaaS3GNGyFl34YO3mCvuIQsaIurh8Ip2wtLwUO9EWJygH6AF9NqBEgtx73QGQQufTt0XIMFQUC7hNJFDFxyESCYOA8+hGO1jcv/LtxibFLNGRjhY5ooiAOKmuK/JkLY7ciEml4AnQK85xAS8RqQCSG3nR0spli6lUwOKWPDFjK30iwVKlWvZfst4yw/kjhEWMZHmNjPV5S6DUwDN22wl6KMJ/7Q9OCerSfx3AtFSBvEjRGy5hkFTTpgaqW6KCZ4TX427HaKki2TUanSJRIQh8WgN+hJGFVlL587aZxUJXPQNfMi/xLEmWioP7gcRLTGlmgvFOzEQm4P2eUhT6pcWY3hFGGrRAZXZiOGhKr1R55YbcDmpBsPVAtGIY/LX4Wo4gQfutsku+YBTFgFiyqKheIpDJtZBM5jYqYkobfCMHI2aQsQiLXqJ2SS7dIaDD1kXVSJE+wiAJUmDmtYGHp70PjGgs6Guhvgk7EhUtWfEiPanMj0jGMzBkO1EgERbFCkU2JURupdfKrIgSNREMjuO12P/UKeXOp98wNJgdSSF4vihLJCkV02+zVAeqieZS7Zo7Nk82CAG6kwghTijCgiu8CkqeZ2yDRZEUtEmMQChYuFHBA8JP3isoMiaabOQCmS29krSV6BBLFOR8XlW/RFdg8l1+KKryQChPJUiWfYjp2bQRiyQJGUTvKiohZFJXApFHANLrkEnHXyfUSIgIJjZERHLpotIbzd1Ay53c6RYEWSavUeUtHqzFsc/7K1XqIo/XSgJVgwJdIlVOwRtfhl/coFIgsdVAgOtXTOYJZ2XxrfAVvs85WmFOKeAW+hIhFWicrxaqLFbqSJcECjNfSDyTSxmyldB+ht/G8O8S7JPykow9E5RPw/kY4+fLEAbUE1YkTJ7OadJwW+QjroOUnWb5CIgm0g7IaQ59ksj6oqJToRRJdB/DmS3afb/imdZJlJICRNZgp2g5k5H0mgz1pXgwv83gYx5R96zM1GQILO2VhUu3ogZt6HJ0g4/HdIh6I2nq0P8ZQHo9EMkVML/E2aHvV+NqtapQ8jkMwniZFJRGCeWn3AGjlCWeUQIN07hJEO/FxENYQCzD7nFwkEkVxQ5hNkJDxwLlIr9A20mNzbLiSzd5+PGQ3sNqQw48zwJWDClAOtlsiCuyrwn0xwOyRlhsKPYxkWt0YgwFBbWi1iH6kZXDoS/tAivxwjX/2r+X5tcSEQPVyWGKVavlchl+JEh4QsizEkBOvKTwsUOQ6NorOmaZuXomIXFrwgBcCEcs80OmhQWBT0fkwaCYGpWA9tBWi8BrwuTl6rAqGAfowBvBvFjjMET8SFfsgUgOh7GVIYGxrbdbYFBt3WgFgVmcVC2VmVy1YsE6rsikdC4WpsX+o0bp8M+J5XZcJYh4gFNrcmW7oeBPFxRtAs9iskzyiooWpG5s2CmGIIMZs4pMZh20it60rcXFMBopSpumgNEe0uTSDfREeSRowRehafjLl5oRqyDxKRV4/eFLEiyUbmzEhopZqjop5SWFX4tjXn6IkdYuxMzXKrYKhBi+w5ePHpQefCNZNwTiDP1qmZz5oP5Ku92ul7UYiSyLTQ2XJSahAu9xEa6oJqOiCE1gUEqzQcRzCtqabyiNSv41ZqYCCY+QAwhzleTAV2xnjeQULS8fYs0YrhrGZML+0dGd947O989R4gPK+aoKGtiGYQsqep/gLagc1XDf1mCurSxzOhQCJPSgzMorU6NarqrAIK8ESL7/KCs9+G8l3n4sQoaetFvZ+1mj0ciarX1KQqkgVtenJUZGSFmYqCRSHC5LSNQLfUZVB5NWNF+iW7M4ltByvGNfuFwxM89XINW7zWar1a1LfOrtbrf13tF+FSx89MmdI7z7zq3DBw+mhw8Obz28tS+rliUl8L6iugr+uEW1XnJdyahiJVNgruE/6Vg8lPwUPFvzq+YwFsfSNLxVuvSIZDmuVlUpKrca+H8w3sTP9ebZkzpMVeHNVbUopyJxVDMd63zXsRLBadcN6Sm8IJBI/aqx8kSiRAwJ/Cplj3ljleyOKUqx1g5ctZV9iW5Ms269jka0smmj8er0Xx7eefTJz08ewt9Pjp7kofPhdmc+/2Iy+fLhNVyjmIJgUMXuDDClY9ZssYPA3FM0EZkXqx2mLMlo5VrM5dFYg2JftQNS7wpuCYf9h6XXMZQsAvKSbu7g95u2t/HLms4kOxcryk5Md+aBkcmk4tU1nfKyKly9lDUGed5odts0/StGBOr1OgVbWS5LouwoVHcca559UP/AKptlQmnNTKN25oRpnuep48DarVYzC/FLm6HjpI0sm07yL/Pp4eHUuZ2nPP50L3sPlK9umie4FVuKRraQfRwNYhT8h/nCgBTa/liRryykpN661FY0M0qmWPX7bBuMbtWF4sW3Sg8fGdT5Tnhff9+Z6G9rg2PNcyRyLIOHkq2qhyaKWF/rIVqKwtmcqi+NZU2kR10M/NuFyGUZ6ZG4uPyBmWi4UkV23Gux5FG7S3ddxdu+oyrDWs7lHg61m0C07ZS+7SwW3wVnUvz/nPAjv2OXp8+s7wyH06xxmDVRJFvCuMbeNGtJMWYt9uPYoJESqdivWh0Ah2I49LkDITPZOaCQM8dwUHWB6q+50X0fzMWvmGVtxD5ulg4fkVd0a/OHS91607G+5bq7k94Sq3MWSFoofsVmcWGU6BBKzE7KX5LGZacnGQ+IRNY4Ed8ZhcoHalgXFeP7dtvQMt1KxIQ5MLCbCS12fpxDwSTfqMhR/SAqtg4d40vou4Vvexvf507tE47zxQlEz3E+/KsOAMQKO1NM2DU/lp61OcCCmpRJqkfSWhyzIJdVDgkl7mZOCvG4n13qdpENovzD6Lbb3Usn9PVVsGt+BPee/1DK7pxXX9k/39/HWwFC56PmY6fTsZ+VyO8IiOrtq/XvMCSIQrks86XYSSFQgvKXgIqpDkIHCAyWdVIHxeWNufMTyNFOmN7+4r5ADSzdmzYOIfRllbPU/gJOVUKg3ZqmTp6GIGO7Tv4GCFezvS9ILbJTcu1kvrP4De8lTzwUH8RAa/N7aZp/fg+SDfgFip862Scyurxr6DanDUixtiyt8ZoEINY6LmPB8RGqLMhUbzcbQnmhHjpn87M5BsRJ813nP84+OnvhODsdNi5tdqvV1ovSWdZq3Wp+hAmenT0Ld3aevfjjwnMW+Q/vnQPPIYwZCWVVdFY2cV65ehX7A653WLcnafhxbkQB9SYHoLa3b6f4RAtAJdic3gYRAhVK08/FN3RRjdGtNW6oKhVap90CC5D9lAz5bfG1U0io7hHQ8bDVbh/t72P2ztUzDupRno79CI/15eplT+hoGUzz9LB7dNSuc0daRinF0ZAwlWPeKctC9j0kh+Sa0YuWkerQcmbPf7dD4cBodJz0XtrZgWDcw+xyfv/7zi6Z8054dqXVuvKvJef54z88njvpiyvfdtDgTmqnEfnROHv/oxNRXMLmfgyK32xXhz7TRtaXRuPKlWnWPOLCkTvp53la1JlQFIfiSLexUoQpX/6hcB97a+qmIImOut0Mhc56ugmvB78mjawxfe1HKCdZ88ktuCpMF583WnTroieSFowD/zHVu/sI0T6QT/RVIcLUFG2rqjSgVi0MxF+dZ86rjWa7uEc7glR4DhanHWZO5x0YHTXgNQC0yyDtdjqPHz9OnZKzi7fgTR1yQ15hOQi2T8jibad51IKqd4ZgCTRaonVqTD52hM5O0fAWRuqlT2e9NE7QkEHKVqnjFcX6zoNX86I88ZMoCJNIqXQ+fzN/0WjM09+yqP10kvGXHrj50XFeg1zdbx/mkgMdaElSFJdu972ugAdo1HjBmoFmsSTILna/9f5ZerFxSyK/a3yDdXfheHHspEJlcPnHCMBOetIE01pYST48OXHwEbWww7w7yfL5/Y/T3wgROzm99Yn4TM+DX+c/TyEvixKmX6rHuUAzbqfhP4XRUlHEpwbDz6HQP2k4OsphePtenjZOGlPMtEbeaNwP36Q4MT+vZLSV7maCus/TPHzW+YcNKf3Dd3RE4YbRAOvuO4LG6bZ80k7EyUE5SMN/JljhTt447MYCpPPzh9P0d2n4SwGl+pb+n4FUeDQSp7/fSI0iS/UUpPot5yfIr5wZEiqD7n2MWzSQfmjYvn3+0Vyq1f8/SFDjQikGBEWKj10ulfSlyvnrAgSp++DJNUDp6pNb0/DXRv43S+xSVwtvYeLf5aEFkuQFdETED0uJsDX89ix7Dnu2e9jXvtP5TXb8HdePsFOpm6jgAAAAAElFTkSuQmCC";
-    });
+// Shared vector artwork for the web header and exported report.
+// Draw once, then redraw the header when the Lao typeface is ready.
+function drawCelebration(ctx, left, top, width) {
+  ctx.save();
+  ctx.translate(left,top);
+  ctx.scale(width/640,width/640);
+  ctx.lineJoin="round"; ctx.lineCap="round";
+  const gold="#ffda87", light="#fff0bd", teal="#73e4e3";
+  const path=(d,c=gold,w=2,fill=null)=>{
+    const p = new Path2D(d);
+    if(fill){ctx.fillStyle=fill;ctx.fill(p)}
+    if(w){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke(p)}
+  };
+  function star(x,y,r,c){
+    ctx.save();ctx.translate(x,y);ctx.scale(r,r);
+    path("M0 -1 Q.09 -.1 .78 0 Q.1 .13 0 1 Q-.12 .12 -.78 0 Q-.1 -.13 0 -1Z",c,0,c);
+    ctx.restore();
   }
-  return reportWinterSnow;
+  function fire(cx,cy,r,c,n){
+    ctx.save();ctx.translate(cx,cy);
+    const glow=ctx.createRadialGradient(0,0,0,0,0,r);
+    glow.addColorStop(0,c+"49");glow.addColorStop(1,c+"00");
+    ctx.fillStyle=glow;ctx.fillRect(-r,-r,r*2,r*2);
+    for(let i=0;i<n;i++){
+      ctx.rotate(Math.PI*2/n);
+      const l=r*(.74+.16*Math.sin(17*i)+.1*Math.sin(7*i));
+      path('M0 '+l*.2+'L0 '+l*.78,i%3?c:light,i%2?2.3:1.5);
+      ctx.fillStyle=i%2?light:c;
+      ctx.beginPath();ctx.arc(0,l,i%3?1.8:2.6,0,7);ctx.fill();
+    }
+    ctx.restore();star(cx,cy,9,light);
+  }
+  fire(92,87,82,gold,28);fire(565,86,78,teal,26);
+  fire(201,47,42,teal,18);fire(516,178,43,gold,18);
+  for(const [a,b,r] of [[27,159,8],[174,104,10],[245,118,7],[494,37,9],[604,175,10],[282,41,6],[470,183,6],[366,202,6],[72,198,5],[139,32,6]])star(a,b,r,light);
+  // Patuxai and the city at dusk
+  path("M3 244 H27 V222 H44 V206 H60 V238 H80 V217 H99 V242 H183 V224 H201 V234 H219 V212 H236 V231 H259 V238 H280 V220 H300 V243 H414 V234 H445 V214 H460 V239 H482 V221 H505 V232 H545 V208 H562 V226 H581 V215 H600 V243 H638", "#7aced188",1.7);
+  path("M4 252 Q74 238 200 249 T420 245 T633 249",gold,2);
+  path("M36 260 Q113 253 211 259 T433 256 T608 258","#80ced8",1.2);
+  ctx.save();ctx.translate(151,247);
+  const dark="#0e304e";
+  path("M-56 0 V-58 H56 V0 H21 V-22 Q21 -43 0 -50 Q-21 -43 -21 -22 V0 Z",gold,2.8,dark);
+  path("M-62 -59 H62 L55 -66 H-55 Z M-51 -67 V-80 H51 V-67 M-16 -81 V-93 H16 V-81",gold,2.5,dark);
+  path("M-25 0 V-22 Q-25 -47 0 -54 Q25 -47 25 -22 V0 M-62 0 H62 M-58 -6 H-28 M28 -6 H58",light,2);
+  function tower(x,y,s){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    path("M-17 0 Q-5 -6 0 -25 Q5 -6 17 0 Z M-12 -10 L0 -28 L12 -10 M0 -27 V-38",gold,2.8,dark);ctx.restore();
+  }
+  tower(0,-94,1.12);
+  for(const side of [-1,1]){
+    ctx.save();ctx.scale(side,1);
+    tower(42,-81,.83);tower(23,-81,.53);
+    path("M34 -7 V-51 H48 V-7 M39 -17 V-41 M44 -17 V-41 M31 -56 H52 M29 -12 H53",gold,2.1);
+    ctx.restore();
+  }
+  for(let i=-4;i<=4;i++)path('M'+(12*i)+' -76 v5',light,3);
+  ctx.restore();
+  ctx.textAlign="center";ctx.textBaseline="alphabetic";
+  ctx.fillStyle=light;ctx.font=rf(43,700);
+  ctx.fillText("ສະບາຍດີປີໃໝ່",366,88,239);
+  const foil=ctx.createLinearGradient(0,100,0,189);
+  foil.addColorStop(0,"#fff6cf");foil.addColorStop(.54,"#ffdf94");foil.addColorStop(1,"#efac46");
+  ctx.font=rf(121,700);ctx.fillStyle=foil;ctx.fillText("2027",366,186,244);
+  path("M283 202 H349 M384 202 H450",gold,1.6);
+  ctx.restore();
 }
-// Seasonal layout for the existing PNG export only.
+function paintNewYear(){
+  const art=document.getElementById('ln-ny-art');
+  if(!art || typeof Path2D==="undefined")return;
+  const ctx=art.getContext('2d');
+  if(!ctx)return;
+  ctx.clearRect(0,0,art.width,art.height);
+  drawCelebration(ctx,0,0,art.width);
+}
+
+function refreshCelebration(){
+  try{paintNewYear()}catch(e){console.warn("L-N artwork",e)}
+}
+refreshCelebration();
+if(document.fonts && document.fonts.ready)document.fonts.ready.then(refreshCelebration);
 async function renderPng(R, logo, showContacts) {
-  const W = RW - 2 * RM, rose = "#891733", red = "#9c1938", reportBlue = "#1b3d60";
+  const W = RW - 2 * RM, rose = "#895409", red = "#9c1938", reportBlue = "#1b3d60";
   const total = R.rows.length;
   const summaryOnly = !showContacts || R.rows.some(r => r.masked);
   const contacts = showContacts ? R.rows.filter(r => !r.masked).slice(0,IMG_MAX_ROWS) : [];
@@ -1646,49 +1712,38 @@ async function renderPng(R, logo, showContacts) {
   const text = (s,px,py,size,weight,color,align,max) => txt(x,s,px,py,rf(size,weight),color,align,max);
   x.fillStyle="#fff"; x.fillRect(0,0,RW,H);
   const header=x.createLinearGradient(18,18,RW-18,255);
-  header.addColorStop(0,"#780e2b");header.addColorStop(.48,"#a71838");header.addColorStop(1,"#bf2945");
+  header.addColorStop(0,"#091d3c");header.addColorStop(.53,"#113756");header.addColorStop(1,"#0b3049");
   box(17,17,RW-34,261,4,header);
+  if(typeof Path2D!=="undefined") drawCelebration(x,684,20,518);
+  else text("ສະບາຍດີປີໃໝ່ 2027",RW-RM,144,42,700,"#ffdf9e","right",480);
   let tx=RM;
   if(logo && logo.width && logo.height){
     const scale=Math.min(116/logo.width,104/logo.height), lw=logo.width*scale, lh=logo.height*scale;
-    x.drawImage(logo,RM,106-lh/2,lw,lh); tx+=140;
+    x.drawImage(logo,RM,125-lh/2,lw,lh); tx+=139;
   }
-  const titleW=RW-tx-287;
-  text("U-SABAI LAND AND HOUSE",tx,70,21,700,"#ffe8ee","left",titleW);
-  text(R.title,tx,132,49,700,"#fff","left",titleW);
-  box(tx,154,Math.min(titleW,550),52,8,"#73112c","#d98da0");
-  text(R.period,tx+15,190,27,700,"#fff","left",Math.min(titleW,550)-30);
-  if(R.sub && !R.sub.startsWith("ລາຍງານສາທາລະນະ")) text(R.sub,tx,242,23,400,"#fff6f8","left",titleW);
+  const titleW=684-tx;
+  text("U-SABAI LAND AND HOUSE",tx,75,22,700,"#ffe5a9","left",titleW);
+  x.font=rf(47,700);
+  const titleSize=Math.max(32, Math.min(47,Math.floor(47*titleW/x.measureText(R.title).width)));
+  text(R.title,tx,137,titleSize,700,"#fff","left",titleW);
+  x.font=rf(26,700);
+  const periodW=Math.min(titleW,x.measureText(R.period).width+42);
+  box(tx,155,periodW,48,12,"#ffffff12","#7d9cae");
+  text(R.period,tx+20,188,26,700,"#fff","left",periodW-36);
+  if(R.sub && !R.sub.startsWith("ລາຍງານສາທາລະນະ")) text(R.sub,tx,238,21,400,"#fff","left",titleW);
+  const hero=x.createLinearGradient(RM,255,RW-RM,407);
+  hero.addColorStop(0,"#153e62");hero.addColorStop(1,"#08606b");
+  box(RM,252,W,158,23,hero,"#eac275");
   x.save();
-  x.translate(RW-217,17);
-  x.strokeStyle="#fce5eb"; x.lineWidth=2;
-  for(const [cx,cy,r,color] of [[78,105,30,"#fce9ef"],[145,59,21,"#db7290"]]){
-    x.beginPath();x.moveTo(cx,0);x.lineTo(cx,cy-r);x.stroke();
-    box(cx-6,cy-r-3,12,8,2,"#f6cc82");
-    x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=color;x.fill();x.stroke();
-    x.strokeStyle=r===30?"#b44e68":"#ffe5ee";
-    x.beginPath();x.moveTo(cx-r+4,cy-5);x.quadraticCurveTo(cx,cy+12,cx+r-4,cy-5);x.stroke();
-    x.strokeStyle="#fce5eb";
-  }
-  for(const [cx,cy,r] of [[24,56,7],[128,132,9],[47,165,6],[180,103,5],[111,195,4]]){
-    x.beginPath();x.moveTo(cx-r,cy);x.lineTo(cx+r,cy);x.moveTo(cx,cy-r);x.lineTo(cx,cy+r);x.stroke();
+  rrect(x,RM,252,W,158,23);x.clip();
+  for(let i=0;i<9;i++){
+    x.beginPath();x.moveTo(420,418+i*8);x.bezierCurveTo(660,424-i*4,545,244-i*3,854,225+i*8);
+    x.strokeStyle="#91e3de30";x.lineWidth=1.5;x.stroke();
   }
   x.restore();
-  const hero=x.createLinearGradient(RM,255,RW-RM,407);
-  hero.addColorStop(0,"#152942");hero.addColorStop(1,"#233f60");
-  box(RM,252,W,158,23,hero);
-  const snowCap = await loadReportWinterSnow();
-  if (snowCap) {
-    x.save();
-    x.shadowColor = "rgba(7,26,45,.28)";
-    x.shadowOffsetY = 3;
-    x.shadowBlur = 4;
-    x.drawImage(snowCap, RM+8, R.sub && !R.sub.startsWith("ລາຍງານສາທາລະນະ") ? 244 : 240, 420, 37);
-    x.restore();
-  }
-  text("ຍອດລວມ",RM+36,308,22,700,"#dbeafa","left");
-  text("ລູກຄ້າທັງໝົດ",RM+36,363,42,700,"#fff","left",W-485);
-  text(total,RW-RM-158,372,98,700,"#fff","right",340);
+  text("ຍອດລວມ",RM+36,307,24,700,"#ffda87","left");
+  text("ລູກຄ້າທັງໝົດ",RM+36,365,43,700,"#fff","left",W-485);
+  text(total,RW-RM-158,372,98,700,"#ffda87","right",340);
   text(showContacts || !R.rows.some(r=>r.status===maskedPending) ? "ຄົນ" : "ລາຍການ",RW-RM-34,369,29,700,"#fff","right");
   let y=433;
   const empty=summaryOnly && total ? "ບໍ່ສະແດງລາຍລະອຽດໃນລາຍງານນີ້" : "ບໍ່ມີຂໍ້ມູນ";
@@ -1750,9 +1805,9 @@ async function renderPng(R, logo, showContacts) {
   }
   x.strokeStyle="#cddce8";x.lineWidth=2;x.beginPath();x.moveTo(RM,H-58);x.lineTo(RW-RM,H-58);x.stroke();
   text(showContacts?"ລາຍງານພາຍໃນ · "+nowStamp():"ລາຍງານສາທາລະນະ · ບໍ່ສະແດງຊື່ ແລະເບີໂທ",RM,H-29,20,400,C_MUTED,"left",W-290);
-  text("CHRISTMAS EDITION",RW-RM,H-29,18,700,rose,"right");
+  text("ສະບາຍດີປີໃໝ່ 2027",RW-RM,H-29,21,700,rose,"right");
   x.strokeStyle=red;x.lineWidth=3;x.strokeRect(3,3,RW-6,H-6);
-  x.strokeStyle="#c98a9b";x.lineWidth=1.5;x.strokeRect(11,11,RW-22,H-22);
+  x.strokeStyle="#d4ae67";x.lineWidth=1.5;x.strokeRect(11,11,RW-22,H-22);
   const blob=await toBlob(c,"image/png");
   return {blob,previews:[URL.createObjectURL(blob)]};
 }
